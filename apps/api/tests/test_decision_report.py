@@ -86,6 +86,7 @@ def test_html_report_has_status_and_tiles(session):
     html = render_report_html(report)
     assert 'class="pill attention"' in html and 'class="tiles"' in html
     assert "<polygon" in html
+    assert f'Stale citations <span class="count">{len(report.stale)}</span>' in html
     empty = build_report(session, as_of=date(2026, 1, 1), min_similarity=0.99)
     if not empty.stale and not empty.expiring and not empty.conflicts:
         assert health_status(empty) == "healthy"
