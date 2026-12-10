@@ -69,7 +69,14 @@ def _shared(report: HealthReport, candidate: ConflictCandidate) -> str:
 
 
 def render_report_markdown(report: HealthReport) -> str:
-    out = [f"# Decision health report ({report.as_of})", ""]
+    status = health_status(report)
+    out = [
+        f"# Decision health report ({report.as_of})",
+        "",
+        f"**{_STATUS_TEXT[status]}** · {len(report.stale)} stale citations · "
+        f"{len(report.expiring)} reviews due · {len(report.conflicts)} possible conflicts",
+        "",
+    ]
     out += [
         "## Trend",
         "",
