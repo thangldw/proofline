@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `proofline report` HTML opens with a status pill (healthy, needs attention, stale citations) and summary tiles for stale citations, reviews due, possible conflicts and approved decisions; the trend sparkline is filled. Markdown output is unchanged.
 - Recorded that the OpenAI plugin 2.11.0 was approved and published from the portal, and the 2.11.1 PyPI and GitHub release evidence.
 
 ## [2.11.1] - 2026-11-21
