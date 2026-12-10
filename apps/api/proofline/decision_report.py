@@ -200,6 +200,9 @@ padding:12px 14px}
 .tile span{color:var(--muted);font-size:.9rem}
 .tile.ok{border-left-color:var(--ok)}.tile.warn{border-left-color:var(--warn)}
 .tile.bad{border-left-color:var(--bad)}.tile.info{border-left-color:var(--accent)}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.toc a{padding:4px 12px;border:1px solid var(--line);
+border-radius:999px;text-decoration:none;font-size:.9rem}.toc a:hover{border-color:var(--accent)}
 h2 .count{display:inline-block;min-width:1.6em;padding:0 .45em;border-radius:999px;
 font-size:.8rem;text-align:center;background:var(--line);vertical-align:middle}
 tbody tr:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
@@ -254,13 +257,17 @@ def render_report_html(report: HealthReport) -> str:
         f'<p><span class="pill {health_status(report)}">'
         f"{escape(_STATUS_TEXT[health_status(report)])}</span></p>"
         + _tiles(report)
-        + f"<h2>Trend</h2>{_sparkline(report.points)}"
+        + '<nav class="toc" aria-label="Sections"><a href="#trend">Trend</a>'
+        f'<a href="#stale">Stale citations · {len(report.stale)}</a>'
+        f'<a href="#reviews">Reviews due · {len(report.expiring)}</a>'
+        f'<a href="#conflicts">Possible conflicts · {len(report.conflicts)}</a></nav>'
+        + f'<h2 id="trend">Trend</h2>{_sparkline(report.points)}'
         + _table(["Date", "Approved", "Stale", "Stale %"], trend_rows, "No snapshots yet.")
-        + f'<h2>Stale citations <span class="count">{len(report.stale)}</span></h2>'
+        + f'<h2 id="stale">Stale citations <span class="count">{len(report.stale)}</span></h2>'
         + _table(["Decision", "ID", "Reason", "Where"], stale_rows, "None.")
-        + f'<h2>Reviews due <span class="count">{len(report.expiring)}</span></h2>'
+        + f'<h2 id="reviews">Reviews due <span class="count">{len(report.expiring)}</span></h2>'
         + _table(["Decision", "ID", "State", "Review by", "Days overdue"], expiry_rows, "None.")
-        + "<h2>Possible conflicts (for a person to judge) "
+        + '<h2 id="conflicts">Possible conflicts (for a person to judge) '
         + f'<span class="count">{len(report.conflicts)}</span></h2>'
         + _table(["First", "ID", "Second", "ID", "Shared words"], conflict_rows, "None.")
         + "</body></html>\n"
