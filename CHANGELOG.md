@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- HTML report: the tab title starts with the status (✅ Healthy / 🟡 Needs attention / ⛔ Stale) and an inline SVG favicon in the matching colour.
 - HTML report: a row of section links under the tiles (Trend, Stale citations, Reviews due, Possible conflicts, each with its count) jumps to the section.
 - HTML report section headings carry a count badge (stale citations, reviews due, possible conflicts).
 - `proofline report --format markdown` now starts with the same status line as the HTML report (healthy / needs attention / stale citations) and the three counts, so a pasted report is readable at a glance.

@@ -88,6 +88,8 @@ def test_html_report_has_status_and_tiles(session):
     assert "<polygon" in html
     assert f'Stale citations <span class="count">{len(report.stale)}</span>' in html
     assert '<nav class="toc"' in html and 'href="#conflicts"' in html and 'id="conflicts"' in html
+    assert "<title>🟡 Needs attention · Decision health report</title>" in html
+    assert '<link rel="icon" href="data:image/svg+xml,' in html and "%239a6700" in html
     empty = build_report(session, as_of=date(2026, 1, 1), min_similarity=0.99)
     if not empty.stale and not empty.expiring and not empty.conflicts:
         assert health_status(empty) == "healthy"
