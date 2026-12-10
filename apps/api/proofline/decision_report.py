@@ -144,6 +144,22 @@ def health_status(report: HealthReport) -> str:
     return "healthy"
 
 
+# Tab title prefix and favicon colour per status, so the report reads at a glance in a tab bar.
+_STATUS_ICON = {
+    "healthy": ("✅", "#1a7f37"),
+    "attention": ("🟡", "#9a6700"),
+    "stale": ("⛔", "#cf222e"),
+}
+
+
+def _favicon(status: str) -> str:
+    colour = _STATUS_ICON[status][1].replace("#", "%23")
+    return (
+        "data:image/svg+xml,<svg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 16 16'>"
+        f"<circle cx='8' cy='8' r='7' fill='{colour}'/></svg>"
+    )
+
+
 _STATUS_TEXT = {
     "healthy": "Healthy: every citation is current",
     "attention": "Needs attention: reviews due or possible conflicts",
@@ -208,6 +224,8 @@ font-size:.8rem;text-align:center;background:var(--line);vertical-align:middle}
 tbody tr:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
 """
 
+_STATUS_TITLE = {"healthy": "Healthy", "attention": "Needs attention", "stale": "Stale"}
+
 
 def render_report_html(report: HealthReport) -> str:
     summary = (
@@ -251,7 +269,9 @@ def render_report_html(report: HealthReport) -> str:
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        f"<title>Decision health report</title><style>{_STYLE}</style></head><body>"
+        f'<link rel="icon" href="{_favicon(health_status(report))}">'
+        f"<title>{_STATUS_ICON[health_status(report)][0]} {_STATUS_TITLE[health_status(report)]}"
+        f" · Decision health report</title><style>{_STYLE}</style></head><body>"
         f'<h1>Decision health report</h1><p class="meta">As of {escape(report.as_of)}. '
         f"{escape(summary)}.</p>"
         f'<p><span class="pill {health_status(report)}">'
