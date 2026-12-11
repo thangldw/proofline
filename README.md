@@ -4,7 +4,7 @@
 
 ## English
 
-Product introduction: [thangldw.github.io/proofline/](https://thangldw.github.io/proofline/). Latest published release: [v2.11.1](https://github.com/thangldw/proofline/releases/tag/v2.11.1). Main may contain later source or documentation changes; they do not replace the published artifact or its recorded verification.
+Latest published release: [v2.11.1](https://github.com/thangldw/proofline/releases/tag/v2.11.1). Main may contain later source or documentation changes; they do not replace the published artifact or its recorded verification.
 
 Proofline is a local-first engineering decision memory that binds decisions to immutable source versions and exact citation spans. When a requirement changes, deterministic checks mark the affected evidence for review without rewriting the historical decision.
 
@@ -37,6 +37,7 @@ The demo creates a disposable workspace, changes a cited requirement, reports th
 - Cycle-safe transitive impact over explicit `based_on` and `implements` relations.
 - Portable Decision Evidence Packages, decision-review receipts, and optional Ed25519 attestations.
 - Local CLI, API, web UI, and desktop shell; integrity-critical verification does not require an AI provider.
+- `Enforce:` rules with Semgrep export (`export-rules`), ADR import (`import-adr`), candidate decisions for new dependencies (`propose`), a git pre-commit hook (`hook install`), content-free release attestations (`attest-release`), an HTML/Markdown health report (`report`), and an optional pull-request gate (`action.yml`, [docs/pr-gate.md](docs/pr-gate.md)).
 
 A valid package root proves integrity, not authenticity. A valid Ed25519 signature proves matching private-key control relative to the verifier's trusted public key; it does not prove legal identity, trusted time, authorization, or revocation status.
 
@@ -52,7 +53,7 @@ See [privacy](PRIVACY.md), [security](SECURITY.md), [support](SUPPORT.md), [term
 
 ## Tiếng Việt
 
-Trang giới thiệu: [thangldw.github.io/proofline/](https://thangldw.github.io/proofline/). Release đã phát hành mới nhất: [v2.11.1](https://github.com/thangldw/proofline/releases/tag/v2.11.1). Main có thể chứa source hoặc tài liệu mới hơn; chúng không thay thế artifact đã phát hành hay evidence kiểm chứng của artifact.
+Release đã phát hành mới nhất: [v2.11.1](https://github.com/thangldw/proofline/releases/tag/v2.11.1). Main có thể chứa source hoặc tài liệu mới hơn; chúng không thay thế artifact đã phát hành hay evidence kiểm chứng của artifact.
 
 Proofline là bộ nhớ quyết định kỹ thuật local-first, liên kết decision với phiên bản nguồn bất biến và exact citation span. Khi requirement thay đổi, kiểm tra xác định đánh dấu evidence bị ảnh hưởng để review mà không viết lại decision lịch sử.
 
@@ -85,6 +86,7 @@ Demo tạo workspace dùng một lần, sửa requirement đã được trích d
 - Transitive impact cycle-safe trên quan hệ explicit `based_on` và `implements`.
 - Decision Evidence Package portable, decision-review receipt và attestation Ed25519 tùy chọn.
 - CLI, API, web UI và desktop shell local; đường xác minh integrity quan trọng không cần AI provider.
+- Luật `Enforce:` kèm export Semgrep (`export-rules`), import ADR (`import-adr`), đề xuất decision cho dependency mới (`propose`), git pre-commit hook (`hook install`), release attestation không chứa nội dung (`attest-release`), báo cáo sức khỏe HTML/Markdown (`report`) và cổng pull request tùy chọn (`action.yml`, [docs/pr-gate.md](docs/pr-gate.md)).
 
 Root package hợp lệ chứng minh integrity, không chứng minh authenticity. Signature Ed25519 hợp lệ chứng minh quyền kiểm soát private key tương ứng với trusted public key do verifier cung cấp; nó không chứng minh legal identity, trusted time, authorization hoặc revocation status.
 
@@ -100,7 +102,7 @@ Xem [privacy](PRIVACY.md), [security](SECURITY.md), [support](SUPPORT.md), [term
 
 ## 日本語
 
-紹介ページ: [thangldw.github.io/proofline/](https://thangldw.github.io/proofline/)。最新の公開 release は [v2.11.1](https://github.com/thangldw/proofline/releases/tag/v2.11.1) です。Main の新しい source/documentation change は公開 artifact やその検証記録を置換しません。
+最新の公開 release は [v2.11.1](https://github.com/thangldw/proofline/releases/tag/v2.11.1) です。Main の新しい source/documentation change は公開 artifact やその検証記録を置換しません。
 
 Proofline は、decision を不変の source version と正確な citation span に結び付ける local-first の engineering decision memory です。Requirement が変わると、決定的検査が影響を受けた evidence を review 対象にし、過去の decision 自体は書き換えません。
 
@@ -133,6 +135,7 @@ Demo は使い捨て workspace を作成し、引用済み requirement を変更
 - 明示的な `based_on` / `implements` 関係に対する cycle-safe な transitive impact。
 - Portable Decision Evidence Package、decision-review receipt、任意の Ed25519 attestation。
 - Local CLI、API、web UI、desktop shell。Integrity-critical verification は AI provider を必要としません。
+- `Enforce:` ルールと Semgrep export (`export-rules`)、ADR import (`import-adr`)、新しい dependency の decision 候補 (`propose`)、git pre-commit hook (`hook install`)、内容を含まない release attestation (`attest-release`)、HTML/Markdown の health report (`report`)、任意の pull-request gate (`action.yml`、[docs/pr-gate.md](docs/pr-gate.md))。
 
 有効な package root が証明するのは integrity であり authenticity ではありません。有効な Ed25519 signature は verifier が信頼する public key に対応する private key の制御を証明しますが、legal identity、trusted time、authorization、revocation status は証明しません。
 
