@@ -28,7 +28,7 @@ uv sync --extra dev
 uv run proofline demo stale-decision
 ```
 
-The demo creates a disposable workspace, changes a cited requirement, reports the citation as stale, moves the current review state to review-required, and verifies the exported evidence package from its root hash.
+The demo creates a disposable workspace in `./proofline-demo-stale-decision` (change it with `--output-dir`; rerun with `--force`), changes a cited requirement, reports the citation as stale, moves the current review state to review-required, and verifies the exported evidence package from its root hash.
 
 ### Implemented boundary
 
@@ -41,7 +41,7 @@ The demo creates a disposable workspace, changes a cited requirement, reports th
 
 A valid package root proves integrity, not authenticity. A valid Ed25519 signature proves matching private-key control relative to the verifier's trusted public key; it does not prove legal identity, trusted time, authorization, or revocation status.
 
-Published scale figures are synthetic regression evidence, not team or hosted-production benchmarks. Current scope is one local user. Hosted sync, shared workspaces, OAuth, organization identity, trusted timestamps, key revocation, and remote MCP are not implemented.
+Published scale figures are synthetic regression evidence, not team or hosted-production benchmarks. Current scope is one local user. Hosted sync, shared workspaces, OAuth, organization identity, trusted timestamps, a key revocation service, and remote MCP are not implemented; a verifier can pass its own revoked-key list with `verify-attestation --revocations`.
 
 ### Documentation and releases
 
@@ -64,7 +64,7 @@ Proofline là bộ nhớ quyết định kỹ thuật local-first, liên kết d
 /plugin install proofline@proofline
 ```
 
-Plugin mang theo skill về decision và hai hook biến decision đã duyệt thành ràng buộc với agent: trước khi sửa, hook hiện các decision gắn với file đó; sau khi sửa, hook chặn kết quả vi phạm luật `Enforce:`. Hook im lặng trừ khi đã cài CLI `proofline` (`pip install proofline-evidence`) và dự án có `.proofline/proofline.db`. Xem [MCP và agent](docs/mcp.md).
+Plugin mang theo skill về decision và hai hook biến decision đã duyệt thành ràng buộc với agent: trước khi sửa, hook hiện các decision gắn với file đó; sau khi sửa, hook chặn kết quả vi phạm luật `Enforce:` hoặc gợi ý soạn decision cho dependency mới. Hook im lặng trừ khi đã cài CLI `proofline` (`pip install proofline-evidence`) và dự án có `.proofline/proofline.db`. Xem [MCP và agent](docs/mcp.md).
 
 ### Luồng dưới năm phút
 
@@ -77,7 +77,7 @@ uv sync --extra dev
 uv run proofline demo stale-decision
 ```
 
-Demo tạo workspace dùng một lần, sửa requirement đã được trích dẫn, báo citation stale, chuyển review state hiện tại sang review-required và xác minh evidence package đã export bằng root hash.
+Demo tạo workspace dùng một lần trong `./proofline-demo-stale-decision` (đổi bằng `--output-dir`; chạy lại với `--force`), sửa requirement đã được trích dẫn, báo citation stale, chuyển review state hiện tại sang review-required và xác minh evidence package đã export bằng root hash.
 
 ### Phạm vi đã triển khai
 
@@ -90,7 +90,7 @@ Demo tạo workspace dùng một lần, sửa requirement đã được trích d
 
 Root package hợp lệ chứng minh integrity, không chứng minh authenticity. Signature Ed25519 hợp lệ chứng minh quyền kiểm soát private key tương ứng với trusted public key do verifier cung cấp; nó không chứng minh legal identity, trusted time, authorization hoặc revocation status.
 
-Các số liệu scale đã công bố là bằng chứng hồi quy synthetic, không phải benchmark team hoặc hosted production. Phạm vi hiện tại là một người dùng local. Hosted sync, shared workspace, OAuth, organization identity, trusted timestamp, key revocation và remote MCP chưa được triển khai.
+Các số liệu scale đã công bố là bằng chứng hồi quy synthetic, không phải benchmark team hoặc hosted production. Phạm vi hiện tại là một người dùng local. Hosted sync, shared workspace, OAuth, organization identity, trusted timestamp, key revocation service và remote MCP chưa được triển khai; verifier có thể tự cung cấp danh sách key đã thu hồi qua `verify-attestation --revocations`.
 
 ### Tài liệu và release
 
@@ -113,7 +113,7 @@ Proofline は、decision を不変の source version と正確な citation span 
 /plugin install proofline@proofline
 ```
 
-Plugin は decision の skill と、承認済み decision を agent への拘束力にする 2 つの hook を含みます。編集前にそのファイルに紐づく decision を示し、編集後に `Enforce:` ルールに違反する結果をブロックします。`proofline` CLI (`pip install proofline-evidence`) がインストールされ、プロジェクトに `.proofline/proofline.db` がある場合のみ動作し、それ以外は沈黙します。[MCP と agent](docs/mcp.md) を参照してください。
+Plugin は decision の skill と、承認済み decision を agent への拘束力にする 2 つの hook を含みます。編集前にそのファイルに紐づく decision を示し、編集後に `Enforce:` ルールに違反する結果をブロックするか、新しい dependency について decision の起草を提案します。`proofline` CLI (`pip install proofline-evidence`) がインストールされ、プロジェクトに `.proofline/proofline.db` がある場合のみ動作し、それ以外は沈黙します。[MCP と agent](docs/mcp.md) を参照してください。
 
 ### 五分以内の操作
 
@@ -126,7 +126,7 @@ uv sync --extra dev
 uv run proofline demo stale-decision
 ```
 
-Demo は使い捨て workspace を作成し、引用済み requirement を変更し、citation を stale と報告し、現在の review state を review-required に移し、export した evidence package を root hash から検証します。
+Demo は使い捨て workspace を `./proofline-demo-stale-decision` に作成し (`--output-dir` で変更、再実行は `--force`)、引用済み requirement を変更し、citation を stale と報告し、現在の review state を review-required に移し、export した evidence package を root hash から検証します。
 
 ### 実装済みの境界
 
@@ -139,7 +139,7 @@ Demo は使い捨て workspace を作成し、引用済み requirement を変更
 
 有効な package root が証明するのは integrity であり authenticity ではありません。有効な Ed25519 signature は verifier が信頼する public key に対応する private key の制御を証明しますが、legal identity、trusted time、authorization、revocation status は証明しません。
 
-公開 scale 数値は synthetic regression evidence であり、team または hosted production benchmark ではありません。現在の対象は一人の local user です。Hosted sync、shared workspace、OAuth、organization identity、trusted timestamp、key revocation、remote MCP は未実装です。
+公開 scale 数値は synthetic regression evidence であり、team または hosted production benchmark ではありません。現在の対象は一人の local user です。Hosted sync、shared workspace、OAuth、organization identity、trusted timestamp、key revocation service、remote MCP は未実装です。Verifier は `verify-attestation --revocations` で独自の失効 key 一覧を渡せます。
 
 ### 文書と release
 
