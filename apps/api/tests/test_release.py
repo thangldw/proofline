@@ -377,10 +377,12 @@ def test_release_artifact_verifier_rejects_private_key_bytes(tmp_path, archive_k
     assert "PRIVATE RELEASE MARKER" not in completed.stderr
 
 
-def test_nanoid_security_override_is_locked_to_patched_compatible_version():
+def test_locked_nanoid_is_at_or_above_patched_version():
+    # postcss now requires a patched nanoid itself, so no override pins it below that range.
     root = repository_root()
     package = json.loads((root / "package.json").read_text(encoding="utf-8"))
     lock = json.loads((root / "package-lock.json").read_text(encoding="utf-8"))
 
-    assert package["overrides"]["nanoid"] == "3.3.18"
-    assert lock["packages"]["node_modules/nanoid"]["version"] == "3.3.18"
+    assert "nanoid" not in package.get("overrides", {})
+    version = lock["packages"]["node_modules/nanoid"]["version"]
+    assert tuple(int(part) for part in version.split(".")) >= (3, 3, 18)

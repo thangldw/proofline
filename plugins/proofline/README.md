@@ -10,8 +10,15 @@ Evidence-first decision memory for coding agents. Approved decisions are shown b
 
 ## Install
 
+Install the CLI in a shell:
+
 ```bash
 pipx install proofline-evidence
+```
+
+Then add the plugin in Claude Code:
+
+```text
 /plugin marketplace add thangldw/proofline
 /plugin install proofline@proofline
 ```
