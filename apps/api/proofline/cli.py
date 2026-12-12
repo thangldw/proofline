@@ -2092,7 +2092,6 @@ def main(argv: list[str] | None = None) -> None:
         "export-adr": _cmd_export_adr,
         "import-adr": _cmd_import_adr,
         "hook": _cmd_hook,
-        "init": _cmd_init,
         "report": _cmd_report,
         "completion": _cmd_completion,
         "graph": _cmd_graph,
@@ -2116,6 +2115,7 @@ def main(argv: list[str] | None = None) -> None:
         "check-decisions": _cmd_check_decisions,
         "check-impacts": _cmd_check_impacts,
         "refresh-reviews": _cmd_refresh_reviews,
+        "init": _cmd_init,
     }
     handler = handlers.get(args.command)
     if handler is not None:
