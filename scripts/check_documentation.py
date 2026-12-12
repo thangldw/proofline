@@ -57,6 +57,12 @@ FORBIDDEN_PATHS = (
     "docs/superpowers/plans/2026-08-23-proofline-v1-2-v2-impact-attestations.md",
     "docs/superpowers/specs/2026-08-23-proofline-v1-1-decision-health-design.md",
     "docs/superpowers/specs/2026-08-23-proofline-v1-2-v2-impact-attestations-design.md",
+    "docs/superpowers/plans/2026-08-24-proofline-documentation-rebuild.md",
+    "docs/superpowers/plans/2026-08-24-proofline-post-release-hardening.md",
+    "docs/superpowers/plans/2026-08-24-proofline-v2.0.2-release.md",
+    "docs/superpowers/specs/2026-08-24-proofline-documentation-rebuild-design.md",
+    "docs/superpowers/specs/2026-08-24-proofline-post-release-hardening-design.md",
+    "docs/superpowers/specs/2026-08-24-proofline-v2.0.2-release-design.md",
     "scripts/render_readme_demo_gif.py",
 )
 
