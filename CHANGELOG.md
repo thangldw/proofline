@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `proofline gate`, one local command that runs `check-decisions`, `check-enforcement` and `find-undocumented` (against `--base`, else the branch upstream, else `origin/HEAD`) and reports all three. It exits 1 on blocking stale citations or `Enforce:` findings, 2 when a check cannot run; undocumented additions only warn unless `--fail-on-undocumented`. Uses `<root>/proofline.toml` as the policy when present.
+- `proofline hook install --stage pre-push` writes a pre-push hook that runs `sync` and then `gate`, so the checks can run before every push without CI. It is managed separately from the pre-commit hook, and an existing hook Proofline did not write is still refused (with a hint) unless `--force`.
 - HTML report: the tab title starts with the status (✅ Healthy / 🟡 Needs attention / ⛔ Stale) and an inline SVG favicon in the matching colour.
 - HTML report: a row of section links under the tiles (Trend, Stale citations, Reviews due, Possible conflicts, each with its count) jumps to the section.
 - HTML report section headings carry a count badge (stale citations, reviews due, possible conflicts).

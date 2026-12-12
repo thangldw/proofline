@@ -4,7 +4,14 @@ import subprocess
 
 import pytest
 from proofline.cli import main
-from proofline.git_hook import HOOK_MARKER, HookError, install_hook, render_hook, uninstall_hook
+from proofline.git_hook import (
+    HOOK_MARKER,
+    PRE_PUSH_MARKER,
+    HookError,
+    install_hook,
+    render_hook,
+    uninstall_hook,
+)
 
 
 def _repo(tmp_path):
@@ -79,3 +86,46 @@ def test_cli_hook_install_and_uninstall(tmp_path, capsys):
     with pytest.raises(SystemExit) as caught:
         main(["hook", "install", "--repo", str(repo / "nope")])
     assert caught.value.code == 2
+
+
+def test_pre_push_hook_runs_sync_then_gate_and_is_managed_separately(tmp_path):
+    repo = _repo(tmp_path)
+    pre_commit = install_hook(repo).path
+    result = install_hook(repo, stage="pre-push")
+    assert result.path.name == "pre-push" and os.access(result.path, os.X_OK)
+    text = result.path.read_text()
+    assert PRE_PUSH_MARKER in text and HOOK_MARKER not in text
+    assert text.index("proofline sync") < text.index("proofline gate --root")
+    stub = tmp_path / "bin"
+    stub.mkdir()
+    (stub / "proofline").write_text('#!/bin/sh\necho "$1" >> "$0.log"\n[ "$1" != gate ]\n')
+    (stub / "proofline").chmod(0o755)
+    env = {**os.environ, "PATH": f"{stub}:/usr/bin:/bin"}
+    ran = subprocess.run([str(result.path)], cwd=repo, env=env, capture_output=True, text=True)
+    assert ran.returncode == 1
+    assert (stub / "proofline.log").read_text().split() == ["sync", "gate"]
+    assert uninstall_hook(repo, "pre-push").action == "removed"
+    assert pre_commit.exists() and not result.path.exists()
+
+
+def test_pre_push_refuses_a_foreign_hook_and_the_pre_commit_marker(tmp_path, capsys):
+    repo = _repo(tmp_path)
+    path = install_hook(repo).path.with_name("pre-push")
+    path.write_text(f"#!/bin/sh\n{HOOK_MARKER}\necho mine\n")
+    with pytest.raises(HookError) as exists:
+        install_hook(repo, stage="pre-push")
+    assert exists.value.code == "hook_exists"
+    with pytest.raises(SystemExit) as caught:
+        main(["hook", "install", "--stage", "pre-push", "--repo", str(repo)])
+    assert caught.value.code == 2
+    err = capsys.readouterr().err
+    assert "proofline gate || exit 1" in err and "--force" in err
+    assert "echo mine" in path.read_text()
+    with pytest.raises(SystemExit) as invalid:
+        main(["hook", "install", "--stage", "pre-push", "--with-decisions", "--repo", str(repo)])
+    assert invalid.value.code == 2
+    main(["hook", "install", "--stage", "pre-push", "--force", "--repo", str(repo)])
+    assert PRE_PUSH_MARKER in path.read_text()
+    capsys.readouterr()
+    main(["hook", "uninstall", "--stage", "pre-push", "--repo", str(repo)])
+    assert json.loads(capsys.readouterr().out)["action"] == "removed"
