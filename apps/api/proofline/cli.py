@@ -52,6 +52,7 @@ from .decision_debt import render_markdown as render_debt
 from .decision_enforce import EnforceError, check_enforcement
 from .decision_expiry import check_expiry
 from .decision_export import DecisionExportError, export_adrs
+from .decision_gate import GateResult, resolve_base, run_gate
 from .decision_graph import build_graph, render_dot, render_mermaid
 from .decision_health import DecisionHealthError, check_decision_health
 from .decision_impacts import compute_decision_impacts
@@ -107,7 +108,7 @@ from .evidence_packages import (
     explain_decision_package,
     load_and_verify_package,
 )
-from .git_hook import HookError, install_hook, uninstall_hook
+from .git_hook import STAGES, HookError, install_hook, uninstall_hook
 from .ingestion import ingest_source
 from .integrity import IntegrityVerificationError, verify_live_database
 from .mcp_server import serve_stdio
@@ -265,6 +266,123 @@ def _cmd_mcp(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
         include_titles=args.include_titles,
         include_excerpts=args.include_excerpts,
     )
+
+
+def _cmd_gate(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    policy_path = args.policy
+    if policy_path is None and (args.root / "proofline.toml").is_file():
+        policy_path = args.root / "proofline.toml"
+    try:
+        policy = load_decision_policy(policy_path)
+    except DecisionPolicyError as exc:
+        _decision_check_failed(exc.code)
+    base = args.base if args.base else resolve_base(args.root)
+    with SessionLocal() as session:
+        result = run_gate(
+            session,
+            args.root,
+            policy,
+            base=base,
+            ignore=frozenset(args.ignore),
+            fail_on_undocumented=args.fail_on_undocumented,
+        )
+    if args.format == "json":
+        print(json.dumps(_gate_document(result), sort_keys=True))
+    else:
+        for line in _gate_lines(result):
+            print(line)
+    if result.exit_code:
+        raise SystemExit(result.exit_code)
+
+
+def _gate_status(result: GateResult, check: str, failed: bool, *, warn: bool = False) -> str:
+    if check in result.errors:
+        return "error"
+    if check == "undocumented" and result.base is None:
+        return "skipped"
+    return "failed" if failed else ("warning" if warn else "passed")
+
+
+def _gate_document(result: GateResult) -> dict[str, Any]:
+    undocumented: dict[str, Any] = {
+        "status": _gate_status(
+            result,
+            "undocumented",
+            result.undocumented_blocks,
+            warn=bool(result.undocumented),
+        ),
+        "count": len(result.undocumented),
+        "items": [item.model_dump() for item in result.undocumented],
+    }
+    checks: dict[str, dict[str, Any]] = {
+        "decisions": {
+            "status": _gate_status(result, "decisions", bool(result.blocking)),
+            "finding_count": len(result.decisions),
+            "blocking_count": len(result.blocking),
+        },
+        "enforcement": {
+            "status": _gate_status(result, "enforcement", bool(result.enforcement)),
+            "findings": [item.content_free_model_dump() for item in result.enforcement],
+        },
+        "undocumented": undocumented,
+    }
+    for check, code in result.errors.items():
+        checks[check]["error"] = code
+    return {"valid": result.exit_code == 0, "checks": checks}
+
+
+def _gate_lines(result: GateResult) -> list[str]:
+    lines: list[str] = []
+    if "decisions" in result.errors:
+        lines.append(f"decisions: error ({result.errors['decisions']})")
+    elif result.blocking:
+        lines.append(
+            f"decisions: failed, {len(result.blocking)} blocking of "
+            f"{len(result.decisions)} citations that need review"
+        )
+        lines.extend(
+            f"  {item.locator} changed after this decision was approved."
+            for item in result.blocking
+        )
+    else:
+        lines.append(f"decisions: passed ({len(result.decisions)} non-blocking findings)")
+    if "enforcement" in result.errors:
+        lines.append(f"enforcement: error ({result.errors['enforcement']})")
+    elif result.enforcement:
+        lines.append(f"enforcement: failed, {len(result.enforcement)} findings")
+        for item in result.enforcement:
+            where = item.path if item.line is None else f"{item.path}:{item.line}"
+            located = f" (at {where})" if where else ""
+            lines.append(
+                f"  decision {item.decision_id[:8]} rule {item.rule_index} "
+                f"{item.problem}: {item.rule}{located}"
+            )
+    else:
+        lines.append("enforcement: passed")
+    if "undocumented" in result.errors:
+        lines.append(f"undocumented: error ({result.errors['undocumented']})")
+    elif result.base is None:
+        lines.append(
+            "undocumented: skipped (no --base, upstream or origin/HEAD; "
+            "`git remote set-head origin --auto` sets origin/HEAD)"
+        )
+    elif result.undocumented:
+        kind = "failed" if result.undocumented_blocks else "warning"
+        lines.append(
+            f"undocumented: {kind}, {len(result.undocumented)} additions no approved "
+            "decision mentions (consider an ADR)"
+        )
+        lines.extend(
+            f"  - {item.kind} `{item.name}` in `{item.path}`" for item in result.undocumented
+        )
+    else:
+        lines.append("undocumented: passed")
+    lines.append(
+        {0: "Gate passed.", 1: "Gate failed.", 2: "Gate could not run every check."}[
+            result.exit_code
+        ]
+    )
+    return lines
 
 
 def _cmd_sync(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
@@ -1022,12 +1140,22 @@ def _cmd_import_adr(args: argparse.Namespace, parser: argparse.ArgumentParser) -
 
 
 def _cmd_hook(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    if args.hook_action == "install" and args.with_decisions and args.stage != "pre-commit":
+        parser.error("--with-decisions applies to the pre-commit hook only")
     try:
         if args.hook_action == "install":
-            result = install_hook(args.repo, with_decisions=args.with_decisions, force=args.force)
+            result = install_hook(
+                args.repo, with_decisions=args.with_decisions, force=args.force, stage=args.stage
+            )
         else:
-            result = uninstall_hook(args.repo)
+            result = uninstall_hook(args.repo, args.stage)
     except HookError as exc:
+        if exc.code == "hook_exists":
+            print(
+                f"A {args.stage} hook Proofline did not write already exists; it was left as is. "
+                "Add `proofline gate || exit 1` to it, or rerun with --force to replace it.",
+                file=sys.stderr,
+            )
         _decision_check_failed(exc.code)
     except OSError:
         _decision_check_failed("hook_unwritable")
@@ -1814,19 +1942,41 @@ def main(argv: list[str] | None = None) -> None:
     import_adr.add_argument("--output-dir", type=Path, required=True)
     import_adr.add_argument("--force", action="store_true")
     hook = subcommands.add_parser(
-        "hook", help="Install or remove a git pre-commit hook that runs the decision checks"
+        "hook", help="Install or remove a git pre-commit or pre-push hook that runs the checks"
     )
     hook_actions = hook.add_subparsers(dest="hook_action", required=True)
-    hook_install = hook_actions.add_parser("install", help="Write .git/hooks/pre-commit")
+    hook_install = hook_actions.add_parser(
+        "install", help="Write .git/hooks/pre-commit (or pre-push with --stage pre-push)"
+    )
     hook_install.add_argument("--repo", type=Path, default=Path("."))
+    hook_install.add_argument(
+        "--stage",
+        choices=STAGES,
+        default="pre-commit",
+        help="pre-push runs `sync` then `gate` before every push",
+    )
     hook_install.add_argument(
         "--with-decisions",
         action="store_true",
-        help="Also run `sync` and `check-decisions` (slower; indexes the working tree)",
+        help="pre-commit only: also run `sync` and `check-decisions` (slower)",
     )
     hook_install.add_argument("--force", action="store_true")
     hook_uninstall = hook_actions.add_parser("uninstall", help="Remove a hook Proofline wrote")
     hook_uninstall.add_argument("--repo", type=Path, default=Path("."))
+    hook_uninstall.add_argument("--stage", choices=STAGES, default="pre-commit")
+    gate = subcommands.add_parser(
+        "gate",
+        help="Run check-decisions, check-enforcement and find-undocumented as one local gate",
+    )
+    gate.add_argument("--root", type=Path, default=Path("."))
+    gate.add_argument(
+        "--base",
+        help="Git ref for find-undocumented (default: upstream, then origin/HEAD; else skipped)",
+    )
+    gate.add_argument("--policy", type=Path, help="Default: <root>/proofline.toml when present")
+    gate.add_argument("--ignore", action="append", default=[], metavar="NAME")
+    gate.add_argument("--fail-on-undocumented", action="store_true")
+    gate.add_argument("--format", choices=("text", "json"), default="text")
     report = subcommands.add_parser(
         "report", help="Write a shareable health report (trend, stale, reviews due, conflicts)"
     )
@@ -2051,6 +2201,7 @@ def main(argv: list[str] | None = None) -> None:
         "export-adr": _cmd_export_adr,
         "import-adr": _cmd_import_adr,
         "hook": _cmd_hook,
+        "gate": _cmd_gate,
         "report": _cmd_report,
         "completion": _cmd_completion,
         "graph": _cmd_graph,
