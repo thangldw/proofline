@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Removed the npm `overrides` pin of `nanoid` to 3.3.18: postcss now requires a patched `nanoid` (^3.3.19) itself, and the pin forced an out-of-range version. The lockfile resolves 3.3.20.
+- Removed the August 2026 planning notes under `docs/superpowers/` (v2.0.2-era plans and specs, not linked from the documentation hub).
+- README: the demo's output folder and `--output-dir`/`--force`, the hook's new-dependency suggestion in the Vietnamese and Japanese sections, and that only a key revocation service is missing (`verify-attestation --revocations` takes a verifier-supplied list).
 - HTML report: the tab title starts with the status (✅ Healthy / 🟡 Needs attention / ⛔ Stale) and an inline SVG favicon in the matching colour.
 - HTML report: a row of section links under the tiles (Trend, Stale citations, Reviews due, Possible conflicts, each with its count) jumps to the section.
 - HTML report section headings carry a count badge (stale citations, reviews due, possible conflicts).
