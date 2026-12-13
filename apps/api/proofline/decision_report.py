@@ -69,7 +69,14 @@ def _shared(report: HealthReport, candidate: ConflictCandidate) -> str:
 
 
 def render_report_markdown(report: HealthReport) -> str:
-    out = [f"# Decision health report ({report.as_of})", ""]
+    status = health_status(report)
+    out = [
+        f"# Decision health report ({report.as_of})",
+        "",
+        f"**{_STATUS_TEXT[status]}** · {len(report.stale)} stale citations · "
+        f"{len(report.expiring)} reviews due · {len(report.conflicts)} possible conflicts",
+        "",
+    ]
     out += [
         "## Trend",
         "",
@@ -120,9 +127,62 @@ def _sparkline(points: list[TrendPoint]) -> str:
         f"{index * step:.1f},{height - 4 - (point.stale_percent / top) * (height - 8):.1f}"
         for index, point in enumerate(points)
     )
+    area = f"0,{height} {coords} {width},{height}"
     return (
         f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="Stale percent over time">'
+        f'<polygon fill="var(--accent)" fill-opacity="0.12" points="{area}"/>'
         f'<polyline fill="none" stroke="var(--accent)" stroke-width="2" points="{coords}"/></svg>'
+    )
+
+
+def health_status(report: HealthReport) -> str:
+    """Headline for the report: "healthy", "attention" (reviews or conflicts) or "stale"."""
+    if report.stale:
+        return "stale"
+    if report.expiring or report.conflicts:
+        return "attention"
+    return "healthy"
+
+
+# Tab title prefix and favicon colour per status, so the report reads at a glance in a tab bar.
+_STATUS_ICON = {
+    "healthy": ("✅", "#1a7f37"),
+    "attention": ("🟡", "#9a6700"),
+    "stale": ("⛔", "#cf222e"),
+}
+
+
+def _favicon(status: str) -> str:
+    colour = _STATUS_ICON[status][1].replace("#", "%23")
+    return (
+        "data:image/svg+xml,<svg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 16 16'>"
+        f"<circle cx='8' cy='8' r='7' fill='{colour}'/></svg>"
+    )
+
+
+_STATUS_TEXT = {
+    "healthy": "Healthy: every citation is current",
+    "attention": "Needs attention: reviews due or possible conflicts",
+    "stale": "Stale citations: decisions point at changed text",
+}
+
+
+def _tiles(report: HealthReport) -> str:
+    tiles = [
+        ("Stale citations", len(report.stale), "bad"),
+        ("Reviews due", len(report.expiring), "warn"),
+        ("Possible conflicts", len(report.conflicts), "warn"),
+    ]
+    if report.points:
+        tiles.append(("Approved decisions", report.points[-1].approved, "info"))
+    return (
+        '<div class="tiles">'
+        + "".join(
+            f'<div class="tile {tone if count else "ok"}"><strong>{count}</strong>'
+            f"<span>{escape(label)}</span></div>"
+            for label, count, tone in tiles
+        )
+        + "</div>"
     )
 
 
@@ -144,7 +204,27 @@ h1{font-size:1.5rem}h2{font-size:1.15rem;margin-top:2rem}
 table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}
 th,td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left}
 .meta{color:var(--muted)}svg{width:100%;max-width:320px;height:auto}
+:root{--ok:#1a7f37;--warn:#9a6700;--bad:#cf222e}
+@media (prefers-color-scheme:dark){:root{--ok:#3fb950;--warn:#d29922;--bad:#f85149}}
+.pill{display:inline-block;padding:4px 12px;border-radius:999px;font-weight:600;font-size:.9rem;
+border:1px solid currentColor}
+.pill.healthy{color:var(--ok)}.pill.attention{color:var(--warn)}.pill.stale{color:var(--bad)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.tile{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;
+padding:12px 14px}
+.tile strong{display:block;font-size:1.8rem;line-height:1.1}
+.tile span{color:var(--muted);font-size:.9rem}
+.tile.ok{border-left-color:var(--ok)}.tile.warn{border-left-color:var(--warn)}
+.tile.bad{border-left-color:var(--bad)}.tile.info{border-left-color:var(--accent)}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.toc a{padding:4px 12px;border:1px solid var(--line);
+border-radius:999px;text-decoration:none;font-size:.9rem}.toc a:hover{border-color:var(--accent)}
+h2 .count{display:inline-block;min-width:1.6em;padding:0 .45em;border-radius:999px;
+font-size:.8rem;text-align:center;background:var(--line);vertical-align:middle}
+tbody tr:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
 """
+
+_STATUS_TITLE = {"healthy": "Healthy", "attention": "Needs attention", "stale": "Stale"}
 
 
 def render_report_html(report: HealthReport) -> str:
@@ -189,16 +269,26 @@ def render_report_html(report: HealthReport) -> str:
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        f"<title>Decision health report</title><style>{_STYLE}</style></head><body>"
+        f'<link rel="icon" href="{_favicon(health_status(report))}">'
+        f"<title>{_STATUS_ICON[health_status(report)][0]} {_STATUS_TITLE[health_status(report)]}"
+        f" · Decision health report</title><style>{_STYLE}</style></head><body>"
         f'<h1>Decision health report</h1><p class="meta">As of {escape(report.as_of)}. '
         f"{escape(summary)}.</p>"
-        f"<h2>Trend</h2>{_sparkline(report.points)}"
+        f'<p><span class="pill {health_status(report)}">'
+        f"{escape(_STATUS_TEXT[health_status(report)])}</span></p>"
+        + _tiles(report)
+        + '<nav class="toc" aria-label="Sections"><a href="#trend">Trend</a>'
+        f'<a href="#stale">Stale citations · {len(report.stale)}</a>'
+        f'<a href="#reviews">Reviews due · {len(report.expiring)}</a>'
+        f'<a href="#conflicts">Possible conflicts · {len(report.conflicts)}</a></nav>'
+        + f'<h2 id="trend">Trend</h2>{_sparkline(report.points)}'
         + _table(["Date", "Approved", "Stale", "Stale %"], trend_rows, "No snapshots yet.")
-        + "<h2>Stale citations</h2>"
+        + f'<h2 id="stale">Stale citations <span class="count">{len(report.stale)}</span></h2>'
         + _table(["Decision", "ID", "Reason", "Where"], stale_rows, "None.")
-        + "<h2>Reviews due</h2>"
+        + f'<h2 id="reviews">Reviews due <span class="count">{len(report.expiring)}</span></h2>'
         + _table(["Decision", "ID", "State", "Review by", "Days overdue"], expiry_rows, "None.")
-        + "<h2>Possible conflicts (for a person to judge)</h2>"
+        + '<h2 id="conflicts">Possible conflicts (for a person to judge) '
+        + f'<span class="count">{len(report.conflicts)}</span></h2>'
         + _table(["First", "ID", "Second", "ID", "Shared words"], conflict_rows, "None.")
         + "</body></html>\n"
     )
