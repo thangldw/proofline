@@ -41,24 +41,9 @@ On CPython 3.12 for Windows, owner-only descriptor modes are unavailable and key
 
 ### Desktop artifact qualification
 
-Run the manual `Desktop artifacts` GitHub Actions workflow with an immutable `source_ref`. With
-`release_grade=false`, it builds isolated 14-day workflow artifacts only: macOS uses an ad-hoc
-signature and Windows remains unsigned. These artifacts are experimental, are not attached to a
-GitHub Release, and are not distribution evidence.
-
-`release_grade=true` fails before build unless every platform credential is present. macOS requires
-`APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `KEYCHAIN_PASSWORD`,
-`APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, and `APPLE_TEAM_ID`. Windows requires
-`WINDOWS_CERTIFICATE`, `WINDOWS_CERTIFICATE_PASSWORD`, `WINDOWS_CERTIFICATE_THUMBPRINT`, and
-`WINDOWS_TIMESTAMP_URL`. Store them only as Actions secrets. The workflow follows the
-[Tauri macOS signing/notarization contract](https://v2.tauri.app/distribute/sign/macos/) and
-[Tauri Windows signing contract](https://v2.tauri.app/distribute/sign/windows/).
-
-The pre-build gate proves only credential presence. A release-grade receipt is emitted only after
-native validation: `codesign`, Gatekeeper, and stapled notarization tickets on macOS; valid
-Authenticode status for the Tauri executable and every installer on Windows. It still does not
-prove installer UX, upgrade/rollback behavior, SmartScreen reputation, or production readiness.
-Without a successful release-grade receipt, there is no signed desktop distribution claim.
+There is no hosted desktop artifact workflow (removed on 2026-12-18). `make desktop-build` builds the
+desktop app locally; such builds are experimental (ad-hoc signed on macOS, unsigned on Windows), are not
+attached to a GitHub Release, and are not distribution evidence. There is no signed desktop distribution claim.
 
 ### Qualification and incidents
 
@@ -105,24 +90,9 @@ Trên CPython 3.12 for Windows, owner-only descriptor mode không có và key ge
 
 ### Qualification desktop artifact
 
-Chạy workflow GitHub Actions manual `Desktop artifacts` với `source_ref` immutable. Khi
-`release_grade=false`, workflow chỉ tạo artifact isolated có retention 14 ngày: macOS dùng ad-hoc
-signature và Windows không sign. Đây là artifact experimental, không được gắn vào GitHub Release
-và không phải distribution evidence.
-
-`release_grade=true` fail trước build nếu thiếu credential platform. macOS cần
-`APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `KEYCHAIN_PASSWORD`,
-`APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` và `APPLE_TEAM_ID`. Windows cần
-`WINDOWS_CERTIFICATE`, `WINDOWS_CERTIFICATE_PASSWORD`, `WINDOWS_CERTIFICATE_THUMBPRINT` và
-`WINDOWS_TIMESTAMP_URL`. Chỉ lưu chúng dưới dạng Actions secret. Workflow tuân theo contract
-[Tauri macOS signing/notarization](https://v2.tauri.app/distribute/sign/macos/) và
-[Tauri Windows signing](https://v2.tauri.app/distribute/sign/windows/).
-
-Pre-build gate chỉ chứng minh credential có mặt. Release-grade receipt chỉ được tạo sau native
-validation: `codesign`, Gatekeeper và stapled notarization ticket trên macOS; Authenticode status
-valid cho Tauri executable cùng mọi installer trên Windows. Receipt vẫn không chứng minh installer
-UX, upgrade/rollback, SmartScreen reputation hoặc production readiness. Nếu chưa có release-grade
-receipt thành công thì chưa có claim signed desktop distribution.
+Không còn workflow desktop artifact (đã gỡ ngày 2026-12-18). `make desktop-build` build app desktop ở máy;
+bản build này là experimental (macOS ad-hoc signed, Windows unsigned), không gắn vào GitHub Release và không
+phải distribution evidence. Không có claim nào về bản desktop đã ký.
 
 ### Qualification và incident
 
@@ -169,24 +139,9 @@ CPython 3.12 for Windows では owner-only descriptor mode がなく、key gener
 
 ### Desktop artifact qualification
 
-Manual GitHub Actions workflow `Desktop artifacts` を immutable `source_ref` で実行します。
-`release_grade=false` では 14 日 retention の isolated workflow artifact のみを作成し、macOS
-は ad-hoc signature、Windows は unsigned のままです。これは experimental artifact であり、
-GitHub Release には添付されず、distribution evidence ではありません。
-
-`release_grade=true` は platform credential が一つでも不足すると build 前に失敗します。
-macOS には `APPLE_CERTIFICATE`、`APPLE_CERTIFICATE_PASSWORD`、`KEYCHAIN_PASSWORD`、
-`APPLE_SIGNING_IDENTITY`、`APPLE_ID`、`APPLE_PASSWORD`、`APPLE_TEAM_ID` が必要です。
-Windows には `WINDOWS_CERTIFICATE`、`WINDOWS_CERTIFICATE_PASSWORD`、
-`WINDOWS_CERTIFICATE_THUMBPRINT`、`WINDOWS_TIMESTAMP_URL` が必要です。Actions secret として
-のみ保存します。Workflow は [Tauri macOS signing/notarization contract](https://v2.tauri.app/distribute/sign/macos/)
-と [Tauri Windows signing contract](https://v2.tauri.app/distribute/sign/windows/) に従います。
-
-Pre-build gate が証明するのは credential presence だけです。Release-grade receipt は macOS
-で `codesign`、Gatekeeper、stapled notarization ticket、Windows で Tauri executable と全
-installer の valid Authenticode status を native validation した後だけ生成されます。
-Installer UX、upgrade/rollback、SmartScreen reputation、production readiness は証明しません。
-成功した release-grade receipt がなければ signed desktop distribution claim はありません。
+Desktop artifact の workflow はありません（2026-12-18 に削除）。`make desktop-build` で desktop app をローカルに
+build します。これは experimental（macOS は ad-hoc signed、Windows は unsigned）で、GitHub Release には添付せず、
+distribution evidence ではありません。署名済み desktop 配布の claim はありません。
 
 ### Qualification と incident
 
