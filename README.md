@@ -30,6 +30,8 @@ uv run proofline demo stale-decision
 
 The demo creates a disposable workspace, changes a cited requirement, reports the citation as stale, moves the current review state to review-required, and verifies the exported evidence package from its root hash.
 
+In your own repository, `proofline init` sets everything up once: the database in `.proofline/proofline.db` (added to `.gitignore`), a default `proofline.toml` and the pre-commit hook. Running it again changes nothing you edited.
+
 ### Implemented boundary
 
 - Deterministic local ingest into SQLite/FTS with immutable source versions and exact spans.
@@ -79,6 +81,8 @@ uv run proofline demo stale-decision
 
 Demo tạo workspace dùng một lần, sửa requirement đã được trích dẫn, báo citation stale, chuyển review state hiện tại sang review-required và xác minh evidence package đã export bằng root hash.
 
+Trong repository của bạn, `proofline init` thiết lập một lần: database ở `.proofline/proofline.db` (thêm vào `.gitignore`), file `proofline.toml` mặc định và pre-commit hook. Chạy lại không đổi những gì bạn đã sửa.
+
 ### Phạm vi đã triển khai
 
 - Ingest local xác định vào SQLite/FTS với phiên bản nguồn bất biến và exact span.
@@ -127,6 +131,8 @@ uv run proofline demo stale-decision
 ```
 
 Demo は使い捨て workspace を作成し、引用済み requirement を変更し、citation を stale と報告し、現在の review state を review-required に移し、export した evidence package を root hash から検証します。
+
+自分の repository では `proofline init` で一度に準備できます。`.proofline/proofline.db` の database (`.gitignore` に追加)、既定の `proofline.toml`、pre-commit hook を作成します。再実行しても編集した内容は変わりません。
 
 ### 実装済みの境界
 

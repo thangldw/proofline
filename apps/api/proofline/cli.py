@@ -33,7 +33,7 @@ from .backup import (
     verify_sqlite_backup,
 )
 from .config import get_settings, proofline_home
-from .database import SessionLocal, engine, initialize_database
+from .database import SessionLocal, engine, initialize_database, make_engine
 from .decision_asof import AsOfError, decisions_as_of, parse_as_of
 from .decision_blame import DecisionBlameError, blame
 from .decision_code_refs import CodeRefError, check_code_refs, scan_code_refs
@@ -142,6 +142,7 @@ from .schemas import SourceCreate
 from .server import run_server
 from .shell_completion import render_completion
 from .stale_decision_demo import DEMO_DIRECTORY, run_stale_decision_demo
+from .workspace_init import init_workspace
 from .workspace_sync import WorkspaceSyncError, sync_folder
 
 
@@ -1034,6 +1035,25 @@ def _cmd_hook(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None
     print(json.dumps({"action": result.action, "path": str(result.path)}))
 
 
+def _cmd_init(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    try:
+        target = engine
+        if not os.getenv("PROOFLINE_DATABASE_URL") and not os.getenv("PROOFLINE_HOME"):
+            # Same place the agent hooks look: <repo>/.proofline/proofline.db.
+            target = make_engine(f"sqlite:///{args.repo.resolve() / '.proofline' / 'proofline.db'}")
+        result = init_workspace(
+            args.repo,
+            target,
+            policy_name=args.policy_name,
+            hook=not args.no_hook,
+            with_decisions=args.with_decisions,
+            force=args.force,
+        )
+    except (OSError, SQLAlchemyError):
+        _decision_check_failed("init_failed")
+    print(json.dumps(result, sort_keys=True))
+
+
 def _cmd_check_code_refs(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
     try:
         refs = scan_code_refs(args.paths)
@@ -1813,6 +1833,27 @@ def main(argv: list[str] | None = None) -> None:
     import_adr.add_argument("adr_dir", type=Path)
     import_adr.add_argument("--output-dir", type=Path, required=True)
     import_adr.add_argument("--force", action="store_true")
+    init = subcommands.add_parser(
+        "init",
+        help="Set up a repository once: database, default proofline.toml and the pre-commit hook",
+    )
+    init.add_argument("--repo", type=Path, default=Path("."))
+    init.add_argument(
+        "--policy-name",
+        default="proofline.toml",
+        help="Policy file to create in the repository root (kept if it exists)",
+    )
+    init.add_argument("--no-hook", action="store_true", help="Do not install the git hook")
+    init.add_argument(
+        "--with-decisions",
+        action="store_true",
+        help="Hook also runs `sync` and `check-decisions` (slower)",
+    )
+    init.add_argument(
+        "--force",
+        action="store_true",
+        help="Overwrite an existing policy file and a hook Proofline did not write",
+    )
     hook = subcommands.add_parser(
         "hook", help="Install or remove a git pre-commit hook that runs the decision checks"
     )
@@ -2074,6 +2115,7 @@ def main(argv: list[str] | None = None) -> None:
         "check-decisions": _cmd_check_decisions,
         "check-impacts": _cmd_check_impacts,
         "refresh-reviews": _cmd_refresh_reviews,
+        "init": _cmd_init,
     }
     handler = handlers.get(args.command)
     if handler is not None:
