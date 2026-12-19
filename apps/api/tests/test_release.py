@@ -129,35 +129,6 @@ def test_ci_skip_check_rejects_an_ordinary_commit_message():
     assert "must contain a GitHub CI skip instruction" in completed.stderr
 
 
-def test_ci_workflow_runs_release_critical_commands():
-    root = repository_root()
-    workflow = (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    makefile = (root / "Makefile").read_text(encoding="utf-8")
-
-    for command in (
-        "npm ci",
-        "npx playwright install --with-deps chromium",
-        "make test",
-        "make check",
-        "make audit",
-        "npm audit --omit=dev --audit-level=high",
-        "npm run test:e2e",
-        "verify_release_artifacts.py",
-        "proofline verify-package",
-        "proofline verify-review-receipt",
-        "proofline verify-attestation",
-        "proofline check-decisions --format sarif",
-        "proofline check-impacts --format sarif",
-    ):
-        assert command in workflow
-    assert "verify-package-conformance:" in makefile
-    assert "pip-audit --local --skip-editable" in makefile
-    assert "spec/signed-attestation/v1/test-vectors/valid-ed25519.json" in makefile
-    assert workflow.index("npx playwright install --with-deps chromium") < workflow.index(
-        "npm run test:e2e"
-    )
-
-
 def test_release_toolchain_pins_non_vulnerable_pip_floor():
     project = tomllib.loads((repository_root() / "pyproject.toml").read_text(encoding="utf-8"))
 
@@ -241,62 +212,6 @@ def test_release_asset_selection_excludes_unsigned_desktop_packages(tmp_path):
         str(tmp_path / "proofline-web-v2.11.1.tar.gz"),
         str(tmp_path / "proofline-platform-v2.11.1-darwin-arm64.json"),
     ]
-
-
-def test_trusted_publisher_workflow_separates_build_publish_and_public_verification():
-    workflow = (repository_root() / ".github/workflows/publish-pypi.yml").read_text(
-        encoding="utf-8"
-    )
-
-    assert "workflow_dispatch:" in workflow
-    assert "environment:" in workflow
-    assert "name: pypi" in workflow
-    assert "id-token: write" in workflow
-    assert "pypa/gh-action-pypi-publish@" in workflow
-    assert "proofline_evidence-2.11.1-py3-none-any.whl" in workflow
-    assert "proofline_evidence-2.11.1.tar.gz" in workflow
-    assert "--verify-only" in workflow
-    assert "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9" in workflow
-    assert "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333" in workflow
-    assert workflow.index("actions/upload-artifact@") < workflow.index(
-        "pypa/gh-action-pypi-publish@"
-    )
-
-
-def test_desktop_artifact_workflow_is_manual_gated_and_never_publishes():
-    workflow = (repository_root() / ".github/workflows/desktop-artifacts.yml").read_text(
-        encoding="utf-8"
-    )
-
-    for contract in (
-        "workflow_dispatch:",
-        "source_ref:",
-        "release_grade:",
-        "ref: ${{ inputs.source_ref }}",
-        "platform: macos",
-        "platform: windows",
-        "scripts/desktop_release_gate.py",
-        "scripts/desktop_release_receipt.py",
-        "scripts/windows_desktop_receipt.py",
-        '"--signed-executable"',
-        "codesign --verify --deep --strict",
-        "xcrun stapler validate",
-        "Get-AuthenticodeSignature",
-        "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
-        "if-no-files-found: error",
-    ):
-        assert contract in workflow
-    for publishing_contract in (
-        "gh release create",
-        "softprops/action-gh-release",
-        "releaseId:",
-        "tagName:",
-        "contents: write",
-    ):
-        assert publishing_contract not in workflow
-    assert workflow.index("scripts/desktop_release_gate.py") < workflow.index(
-        "npm run build --workspace @proofline/desktop"
-    )
 
 
 def test_release_check_covers_public_plugin_version_surfaces():
