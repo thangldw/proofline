@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from .decision_blame import blame
 from .decision_code_refs import MAX_FILE_BYTES, REF_PATTERN
-from .decision_enforce import evaluate_rule, glob_regex, parse_rule, rules_in_quote
+from .decision_enforce import evaluate_rule, glob_regex, governing_rules, parse_rule
 from .decision_health import check_decision_health
 from .models import Decision
 
@@ -119,16 +119,8 @@ def build_context(
         return stale.get(decision.id, "current")
 
     rules = []
-    for decision in decisions:
-        if decision.status not in APPROVED:
-            continue
-        texts = [
-            text
-            for evidence in decision.evidence
-            if evidence.binding_state == "active"
-            for text in rules_in_quote(evidence.quote)
-        ]
-        for index, text in enumerate(dict.fromkeys(texts), start=1):
+    for decision, texts in governing_rules(session, root):
+        for index, text in enumerate(texts, start=1):
             rule = parse_rule(text)
             if rule is not None:
                 rules.append((decision, index, rule, glob_regex(rule.glob)))

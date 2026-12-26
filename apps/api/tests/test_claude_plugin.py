@@ -27,11 +27,12 @@ def test_plugin_and_marketplace_agree_with_the_package_version():
 
 def test_hooks_only_call_the_agent_hook_and_never_fail_the_session():
     hooks = _json("plugins/proofline/hooks/hooks.json")["hooks"]
-    assert set(hooks) == {"PreToolUse", "PostToolUse"}
-    phases = {"PreToolUse": "pre", "PostToolUse": "post"}
+    phases = {"SessionStart": "session", "PreToolUse": "pre", "PostToolUse": "post"}
+    assert set(hooks) == set(phases)
     for event, groups in hooks.items():
         [group] = groups
-        assert group["matcher"] == "Edit|Write|MultiEdit"
+        edits = "Edit|Write|MultiEdit|apply_patch"
+        assert group["matcher"] == ("startup|resume" if event == "SessionStart" else edits)
         [hook] = group["hooks"]
         assert hook["type"] == "command" and hook["timeout"] <= 30
         assert hook["command"] == "${CLAUDE_PLUGIN_ROOT}/hooks/" + phases[event] + ".sh"
@@ -45,13 +46,13 @@ def test_registered_hook_commands_exist_in_the_cli(capsys):
         main(["agent-hook", "sideways"])
     assert caught.value.code == 2
     capsys.readouterr()
-    for phase in ("pre", "post"):
+    for phase in ("pre", "post", "session"):
         with pytest.raises(SystemExit):
             main(["agent-hook", phase, "--help"])
         assert "usage:" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("phase", ["pre", "post"])
+@pytest.mark.parametrize("phase", ["pre", "post", "session"])
 def test_hook_command_is_silent_without_the_cli_and_forwards_when_present(phase, tmp_path):
     script = ROOT / "plugins/proofline/hooks" / f"{phase}.sh"
     assert os.access(script, os.X_OK)
@@ -74,6 +75,22 @@ def test_hook_command_is_silent_without_the_cli_and_forwards_when_present(phase,
         cwd=tmp_path,
     )
     assert present.returncode == 0 and present.stdout.strip() == f"called agent-hook {phase}"
+
+
+def test_session_hook_says_the_cli_is_missing_only_where_it_matters(tmp_path):
+    script = str(ROOT / "plugins/proofline/hooks/session.sh")
+    bare = {**os.environ, "PATH": "/usr/bin:/bin"}
+    (tmp_path / "docs" / "adr").mkdir(parents=True)
+    done = subprocess.run([script], capture_output=True, text=True, env=bare, cwd=tmp_path)
+    output = json.loads(done.stdout)["hookSpecificOutput"]
+    assert done.returncode == 0 and output["hookEventName"] == "SessionStart"
+    assert "pipx install proofline-evidence" in output["additionalContext"]
+
+
+def test_the_openai_bundle_has_no_hooks():
+    manifest = _json(".codex-plugin/plugin.json")
+    assert "hooks" not in manifest and "mcpServers" not in manifest
+    assert not (ROOT / "hooks").exists()
 
 
 def test_plugin_skill_copy_matches_the_shared_skill():

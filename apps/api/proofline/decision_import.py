@@ -100,21 +100,29 @@ def _normalize_status(raw: str) -> str:
     return _STATUS_MAP.get(word, "candidate")
 
 
-def _find_status(lines: list[str], sections: dict[str, str]) -> str:
+def _raw_status(lines: list[str], sections: dict[str, str]) -> str | None:
     if lines and lines[0].strip() == "---":
         for line in lines[1:]:
             if line.strip() == "---":
                 break
             match = _FRONT_MATTER_STATUS.match(line.strip())
             if match:
-                return _normalize_status(match.group(1))
+                return match.group(1)
     for line in lines:
         match = _STATUS_LINE.match(line.strip())
         if match:
-            return _normalize_status(match.group(1))
-    if sections.get("status"):
-        return _normalize_status(sections["status"])
-    return "candidate"
+            return match.group(1)
+    return sections.get("status") or None
+
+
+def _find_status(lines: list[str], sections: dict[str, str]) -> str:
+    raw = _raw_status(lines, sections)
+    return _normalize_status(raw) if raw else "candidate"
+
+
+def has_status(text: str) -> bool:
+    lines = text.splitlines()
+    return _raw_status(lines, _sections(_strip_front_matter(lines))) is not None
 
 
 def _strip_front_matter(lines: list[str]) -> list[str]:

@@ -4,6 +4,22 @@
 
 - Added `proofline gate`, one local command that runs `check-decisions`, `check-enforcement` and `find-undocumented` (against `--base`, else the branch upstream, else `origin/HEAD`) and reports all three. It exits 1 on blocking stale citations or `Enforce:` findings, 2 when a check cannot run; undocumented additions only warn unless `--fail-on-undocumented`. Uses `<root>/proofline.toml` as the policy when present.
 - `proofline hook install --stage pre-push` writes a pre-push hook that runs `sync` and then `gate`, so the checks can run before every push without CI. It is managed separately from the pre-commit hook, and an existing hook Proofline did not write is still refused (with a hint) unless `--force`.
+- Rewrote the README around the main use: refusing an edit that breaks an agreed decision. Every command in it was run.
+- Removed the release notes before 2.12.0 and the finished plan and design documents. This changelog keeps the summary of each version, and git history keeps the files.
+- GitHub keeps only the latest release and its tag. Older versions stay on PyPI. A workflow pinned to an older tag of this action must move to `v2.12.0` or to a commit SHA.
+- Removed the npm override that pinned `nanoid` to 3.3.18, because postcss now requires a patched version itself.
+
+## [2.12.0] - 2026-12-26
+
+- Added the `setup` skill and `proofline setup`: index a repository's ADRs in place, list decisions and rules, and agree on rules in chat. `proofline try-rule` dry-runs a rule without writing anything.
+- Standard ADRs (Nygard, MADR) are read directly by `sync`, with the citation on the original file. Before, their decision was stored as an empty approved "Recorded decision" or "Outcome", even for a rejected ADR. Documents already indexed keep their old reading until they change.
+- Behaviour change: an `Enforce:` rule applies only while the current version of its document states it. Before, the rule of a superseded or edited ADR kept blocking. A rule is also off when its ADR is missing from the checkout, and is reported once instead of once per version.
+- Behaviour change: an edit that would add text a `forbid` rule rules out is now refused before it is written, instead of only being reported afterwards.
+- Hooks understand Codex `apply_patch` (every file of a patch), refresh decisions at session start, say when the CLI is missing, and tell the agent to inform the user when an edit switches a rule off.
+- `make audit` ignores CVE-2026-137940 (a crash in Pillow `ImageMath`, which Proofline does not use) until Pillow ships a fix.
+- `proofline init` sets up a repository in one step: database in `.proofline/proofline.db` (ignored by git), a default `proofline.toml` and the pre-commit hook; safe to run again.
+- `uv.lock` is committed so `uv sync --extra dev` installs the same versions everywhere.
+- Removed the unused `deploy/` Docker Compose setup (and `.dockerignore`), which ran the API without authentication and was not referenced by any documentation. Run the API locally with `proofline serve`.
 - HTML report: the tab title starts with the status (✅ Healthy / 🟡 Needs attention / ⛔ Stale) and an inline SVG favicon in the matching colour.
 - HTML report: a row of section links under the tiles (Trend, Stale citations, Reviews due, Possible conflicts, each with its count) jumps to the section.
 - HTML report section headings carry a count badge (stale citations, reviews due, possible conflicts).
@@ -103,9 +119,9 @@
 - Preserve spacing in navigation accessible names and recognize the narrow React 19 production diagnostic URL path in the static egress check.
 - Rebuild the packaged web bundle from the upgraded toolchain.
 
-## [2.0.2] - 2026-08-24
+## 2.0.2 - 2026-08-24
 
-## [2.0.1] - 2026-08-24
+## 2.0.1 - 2026-08-24
 
 ## English
 
@@ -134,8 +150,8 @@
 
 ### Earlier releases
 
-- [1.0.1](https://github.com/thangldw/proofline/releases/tag/v1.0.1) added the dependency-free bundled package verifier and aligned public plugin/version surfaces.
-- [1.0.0](https://github.com/thangldw/proofline/releases/tag/v1.0.0) established the immutable provenance, stale-decision, evidence-package, backup, API, web, and desktop baseline.
+- 1.0.1 added the dependency-free bundled package verifier and aligned public plugin/version surfaces.
+- 1.0.0 established the immutable provenance, stale-decision, evidence-package, backup, API, web, and desktop baseline.
 
 ## Tiếng Việt
 
@@ -164,8 +180,8 @@
 
 ### Release trước
 
-- [1.0.1](https://github.com/thangldw/proofline/releases/tag/v1.0.1) bổ sung bundled package verifier không cần dependency và đồng bộ public plugin/version surface.
-- [1.0.0](https://github.com/thangldw/proofline/releases/tag/v1.0.0) thiết lập baseline cho provenance bất biến, stale decision, evidence package, backup, API, web và desktop.
+- 1.0.1 bổ sung bundled package verifier không cần dependency và đồng bộ public plugin/version surface.
+- 1.0.0 thiết lập baseline cho provenance bất biến, stale decision, evidence package, backup, API, web và desktop.
 
 ## 日本語
 
@@ -194,9 +210,5 @@
 
 ### 以前の release
 
-- [1.0.1](https://github.com/thangldw/proofline/releases/tag/v1.0.1) は dependency-free bundled package verifier を追加し、public plugin/version surface を統一しました。
-- [1.0.0](https://github.com/thangldw/proofline/releases/tag/v1.0.0) は immutable provenance、stale-decision、evidence package、backup、API、web、desktop の baseline を確立しました。
-
-[2.0.2]: https://github.com/thangldw/proofline/releases/tag/v2.0.2
-[2.0.1]: https://github.com/thangldw/proofline/releases/tag/v2.0.1
-[2.0.0]: https://github.com/thangldw/proofline/releases/tag/v2.0.0
+- 1.0.1 は dependency-free bundled package verifier を追加し、public plugin/version surface を統一しました。
+- 1.0.0 は immutable provenance、stale-decision、evidence package、backup、API、web、desktop の baseline を確立しました。
