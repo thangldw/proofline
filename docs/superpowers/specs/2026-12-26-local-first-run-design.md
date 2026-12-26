@@ -86,7 +86,7 @@ tài liệu phải nói rõ điều này.
 
 | Nơi | Đưa được gì | Điều kiện |
 |---|---|---|
-| Thư mục plugin Claude | Skill và hook | Repo GitHub public, gói Claude trả phí để nộp |
+| Thư mục plugin Claude | Skill; hook chỉ khi tổ chức đã được xác minh (quan sát lúc phát hành 2.11.1) | Repo GitHub public, gói Claude trả phí để nộp |
 | Marketplace GitHub của repo | Skill và hook | Không |
 | Thư mục công khai của OpenAI | Chỉ skill; hook không được phép, MCP local chỉ cho đối tác được duyệt | Xác minh danh tính |
 | Cài tay vào Codex | Skill và hook | Người dùng phải tự tin cậy hook |
