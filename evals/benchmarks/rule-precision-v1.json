@@ -1,0 +1,140 @@
+{
+  "schema": "proofline-rule-precision-v1",
+  "observed": "2026-12-26",
+  "period": "commits since 2024-12-26, merges excluded",
+  "qualification": "public open-source history replayed as edits, not agent sessions; many of these projects already use the names, so rates describe rule wording, not a team that follows its decisions. Text inside strings, comments and docs counts as wrongly refused, and so do package overrides",
+  "repositories": [
+    {
+      "repo": "celery",
+      "commit": "a81ddb86eb84ee395cc776ee18caa4b226ffcfc5",
+      "unparsed": 0
+    },
+    {
+      "repo": "datasette",
+      "commit": "fa8ff0888421c6a68da33ac223072d0afbbc7462",
+      "unparsed": 0
+    },
+    {
+      "repo": "directus",
+      "commit": "7ef25318fc81c6d713b03e8ba2cc78ee1989facf",
+      "unparsed": 0
+    },
+    {
+      "repo": "django-redis",
+      "commit": "a88fa291680c779db2c703edf7853346c737ca47",
+      "unparsed": 0
+    },
+    {
+      "repo": "dramatiq",
+      "commit": "f9fa7da726262619e7d9d4569c5275d555ef5912",
+      "unparsed": 0
+    },
+    {
+      "repo": "fastapi",
+      "commit": "a2041abbd9a840b67d3e0567852ac548303bbdde",
+      "unparsed": 0
+    },
+    {
+      "repo": "flask",
+      "commit": "49943b5a94413a530761350f04e896f76e8d620e",
+      "unparsed": 0
+    },
+    {
+      "repo": "full-stack-fastapi-template",
+      "commit": "7578e890e346fad139e34ce8900fd6b72ef7ccb1",
+      "unparsed": 0
+    },
+    {
+      "repo": "httpx",
+      "commit": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+      "unparsed": 0
+    },
+    {
+      "repo": "locust",
+      "commit": "95cad0ba06979bcaacdcfd595d3bcc7c0567b601",
+      "unparsed": 0
+    },
+    {
+      "repo": "motor",
+      "commit": "660b40a65e6d2b4ca192e3bd498cec63653a19eb",
+      "unparsed": 0
+    },
+    {
+      "repo": "nest",
+      "commit": "ae947f4d266fce1cc198a70fb145b73a69748d55",
+      "unparsed": 0
+    },
+    {
+      "repo": "payload",
+      "commit": "c3bb921197a77055b2870b1f63206c935adb3893",
+      "unparsed": 0
+    },
+    {
+      "repo": "redis-py",
+      "commit": "c1cf11f90790154ce94d09da017d3a52b89c7615",
+      "unparsed": 0
+    },
+    {
+      "repo": "rq",
+      "commit": "c35f3646c49490d2920e07940ba78679d7a407eb",
+      "unparsed": 0
+    },
+    {
+      "repo": "strapi",
+      "commit": "7e5b6ac8b3c1f835d63aec1e935b19ab56f21590",
+      "unparsed": 0
+    },
+    {
+      "repo": "strawberry",
+      "commit": "9bb680d968ebede02bf4d2d18cba43bc4c91a154",
+      "unparsed": 0
+    },
+    {
+      "repo": "zulip",
+      "commit": "c34b9078a0acf58b65bf3f3dd500ac9004468251",
+      "unparsed": 0
+    }
+  ],
+  "families": {
+    "python import and from": {
+      "edits": 25119,
+      "refused": 3783,
+      "wrongly_refused": 203,
+      "missed": 0,
+      "distinct_refused": 1175,
+      "distinct_wrongly_refused": 83
+    },
+    "python import": {
+      "edits": 25119,
+      "refused": 362,
+      "wrongly_refused": 110,
+      "missed": 3328,
+      "distinct_refused": 89,
+      "distinct_wrongly_refused": 26
+    },
+    "python bare word": {
+      "edits": 25119,
+      "refused": 7022,
+      "wrongly_refused": 3442,
+      "missed": 0,
+      "distinct_refused": 3587,
+      "distinct_wrongly_refused": 2429
+    },
+    "python dependency": {
+      "edits": 800,
+      "refused": 185,
+      "wrongly_refused": 73,
+      "missed": 0,
+      "distinct_refused": 148,
+      "distinct_wrongly_refused": 60
+    },
+    "npm dependency": {
+      "edits": 35041,
+      "refused": 6248,
+      "wrongly_refused": 4862,
+      "missed": 0,
+      "distinct_refused": 400,
+      "distinct_wrongly_refused": 276
+    }
+  }
+}

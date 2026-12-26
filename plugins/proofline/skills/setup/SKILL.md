@@ -31,7 +31,7 @@ Enforce: require "literal text" in path/glob
 Enforce: require file path
 ```
 
-The text is a literal, case-sensitive substring, so prefer a specific token (`"pymongo"`, `import requests`) over a common word that also matches comments. Many decisions cannot be expressed this way: say so instead of forcing a weak rule.
+The text is a literal, case-sensitive substring, so prefer a specific token (`"pymongo"`) over a common word that also matches comments. It also matches longer names: `"redis"` stops `ioredis` and `types-redis`. Before proposing a dependency rule, search the manifests for longer names that contain it, and tell the user what else it would stop. To forbid a Python import, write two rules, `"import requests"` and `"from requests"`: the first alone misses `from requests import get`. Many decisions cannot be expressed this way: say so instead of forcing a weak rule.
 
 Test every draft before showing it. This writes nothing:
 

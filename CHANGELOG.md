@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Measured how often `forbid` rules refuse an edit they should not, on two years of commits from 18 open-source projects: 78% of refusals for npm dependency names, 39% for Python dependencies, 5% for `import X` plus `from X`. `import X` alone misses 93% of imports. The setup skill now warns about both. Reproduce with `scripts/benchmark_rule_precision.py`.
+- Updated React, Vite and test tools; `npm audit` reports nothing.
 - Fixed the desktop build: earlier version bumps had also rewritten `tauri-plugin-shell` and `walkdir` in `Cargo.lock` to versions that do not exist. They are back at 2.6.0 and 2.5.0.
 - Removed the 2.12.0 GitHub release and tag. The version stays on PyPI.
 
