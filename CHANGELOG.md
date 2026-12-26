@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- ChatGPT, Codex and Claude Code plugins: new `check-change` skill compares pasted code with a pasted decision, with nothing to install. The first starter prompt now shows a worked example, and `setup` no longer stops when there is no project folder.
+## [2.15.0] - 2026-12-27
 
+- ChatGPT, Codex and Claude Code plugins: new `check-change` skill compares pasted code with a pasted decision, with nothing to install. The first starter prompt now shows a worked example, and `setup` no longer stops when there is no project folder.
 - Added `plugins/adrlock`, a skills-only plugin for Claude's directory, which accepts hooks and scripts only from Verified organizations. It holds instructions only: Claude reads the ADRs and checks changes against the same `Enforce:` lines, with nothing to install and nothing that blocks. The full plugin is unchanged. Version 1.1.0 is published there.
 - Published the OpenAI plugin 2.14.0, replacing 2.11.0.
 - Rewrote the README: shorter, with a picture of a refused edit and a table of rules.
