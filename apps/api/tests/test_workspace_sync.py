@@ -2,9 +2,11 @@ import json
 
 import pytest
 from proofline import cli
+from proofline.database import initialize_database, make_engine
 from proofline.models import Source
 from proofline.workspace_sync import WorkspaceSyncError, discover_documents, sync_folder
 from sqlalchemy import select
+from sqlalchemy.orm import sessionmaker
 
 
 def write(path, text):
@@ -51,9 +53,11 @@ def test_sync_reports_unreadable_files_as_failures(session, tmp_path):
 def test_cli_sync_prints_json(monkeypatch, tmp_path, capsys):
     monkeypatch.setenv("PROOFLINE_HOME", str(tmp_path / "home"))
     write(tmp_path / "docs" / "a.md", "Decision: keep it simple.\n")
-    from proofline import database
-
-    monkeypatch.setattr(cli, "SessionLocal", database.SessionLocal)
+    # PROOFLINE_HOME is read at import, so without this the test writes to the real database.
+    engine = make_engine(f"sqlite:///{tmp_path / 'cli.db'}")
+    initialize_database(engine)
+    monkeypatch.setattr(cli, "initialize_database", lambda: None)
+    monkeypatch.setattr(cli, "SessionLocal", sessionmaker(bind=engine, expire_on_commit=False))
     monkeypatch.setattr(
         "sys.argv", ["proofline", "sync", str(tmp_path / "docs"), "--format", "json"]
     )

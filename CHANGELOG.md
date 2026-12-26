@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Rewrote the README: shorter, with a picture of a refused edit and a table of rules.
+- Removed the release notes for 2.12.0 and 2.13.0 (this changelog covers them), and the 2.13.0 GitHub release and tag. A workflow pinned to `v2.13.0` must move to `v2.14.0` or to a commit SHA.
+- Fixed a test that wrote into the `.proofline` database of the checkout.
+
 ## [2.14.0] - 2026-12-26
 
 - New rules `Enforce: forbid dependency NAME` and `Enforce: forbid import MODULE`, each with an optional `in <glob>`. They read manifests and Python imports with a parser and compare whole names, so `redis` does not stop `ioredis` and `import requests` also covers `from requests import get`. On the benchmark below they refused no edit wrongly. An older Proofline reports them as invalid rules, so update everyone before adding one.

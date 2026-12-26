@@ -8,27 +8,23 @@
 
 [English](#english) · [Tiếng Việt](#tiếng-việt) · [日本語](#日本語)
 
+![A decision to use only PostgreSQL has the rule "forbid dependency pymongo". An edit adds pymongo to pyproject.toml, and Proofline answers: refused, nothing was written.](https://raw.githubusercontent.com/thangldw/proofline/main/docs/images/refused-edit.webp)
+
 ## English
 
-Your ADRs say "PostgreSQL only". Next week an agent adds MongoDB, because it never read them. Proofline reads the decisions you already have, turns them into rules you agree to, and refuses an edit that breaks one before it is written:
+Your decision records (ADRs) say "PostgreSQL only". Next week an agent adds MongoDB, because it never read them. Proofline turns those records into rules you agree to, and refuses an edit that breaks one before it is written.
 
-```text
-Proofline: refused, nothing was written. This edit would break an approved decision.
-- decision 10d032a1 (Use PostgreSQL for all persistent data) for pyproject.toml:
-  forbid dependency pymongo
-```
+It runs on your computer. There is no account, no server and no AI provider to set up.
 
-Everything runs on your computer. There is no account, no server and no AI provider to set up.
+### Start
 
-### Install
-
-You need Python 3.11 or newer. Install the command in a terminal:
+You need Python 3.11 or newer. In a terminal:
 
 ```bash
 pipx install proofline-evidence
 ```
 
-Then type these in Claude Code, one at a time, inside your repository:
+In Claude Code, inside your repository, one line at a time:
 
 ```text
 /plugin marketplace add thangldw/proofline
@@ -36,68 +32,59 @@ Then type these in Claude Code, one at a time, inside your repository:
 /proofline:setup
 ```
 
-Setup reads your ADRs where they are, drafts a few rules and tests them. It adds only the ones you accept. No ADRs yet? It asks about the choices your code already shows and drafts the first ones with you.
+Setup reads your ADRs, drafts a few rules, tests them, and adds only the ones you accept. If you have no ADRs, it asks about the choices your code already shows and drafts the first ones with you.
 
-| Where | What works |
+| You use | What you get |
 | --- | --- |
 | Claude Code | Setup in chat, and edits refused before they are written |
-| Codex | The same plugin: `codex plugin marketplace add thangldw/proofline`, `codex plugin add proofline@proofline`, then trust it with `/hooks` |
-| ChatGPT | [Skills only](https://chatgpt.com/plugins/plugins_6a6efdf2ccbc81919ebb4cb01805ebaa): it can explain and check decisions, but cannot block edits |
-| Any other editor | A check before every `git push`: `proofline hook install --stage pre-push` |
-| Pull requests | The [PR gate](docs/pr-gate.md) for GitHub |
+| Codex | The same: `codex plugin marketplace add thangldw/proofline`, `codex plugin add proofline@proofline`, then trust it with `/hooks` |
+| Any other editor | A check before every push: `proofline setup`, then `proofline hook install --stage pre-push` |
+| GitHub pull requests | The [PR gate](docs/pr-gate.md) |
+| ChatGPT | [Skills](https://chatgpt.com/plugins/plugins_6a6efdf2ccbc81919ebb4cb01805ebaa) that explain and check decisions; they cannot block edits |
 
-The PyPI distribution is `proofline-evidence`; the installed CLI and Python package are `proofline`.
+### Write a rule
 
-### What a rule looks like
+A rule is one line in the ADR it belongs to, so your team reviews it together with the decision:
 
-A rule is one line in the ADR it belongs to, so it is reviewed and versioned with the decision:
+| Rule | Meaning |
+| --- | --- |
+| `Enforce: forbid dependency pymongo` | No manifest may declare this package |
+| `Enforce: forbid import requests in src/core/**/*.py` | These Python files may not import this module |
+| `Enforce: forbid "verify=False" in src/**/*.py` | These files may not contain this text |
+| `Enforce: require "import structlog" in src/**/*.py` | At least one of these files must contain this text |
+| `Enforce: require file docs/runbook.md` | This file must exist |
 
-```text
-Enforce: forbid dependency pymongo
-Enforce: forbid import requests in src/core/**/*.py
-Enforce: forbid "verify=False" in src/**/*.py
-Enforce: require "import structlog" in src/**/*.py
-Enforce: require file docs/runbook.md
-```
-
-Try one without changing anything:
+Try one first. This changes nothing:
 
 ```bash
 proofline try-rule 'forbid dependency pymongo' --line '"pymongo>=4",'
 ```
 
-Replace the ADR, or remove the line, and the rule stops applying the next time Proofline reads your documents.
+To retire a rule, replace the ADR or remove the line.
 
-### Know when a decision is out of date
+### Find out why, and what is out of date
 
-Proofline binds decisions to immutable source versions and exact citation spans. When a cited requirement changes, it marks the decision for review and leaves the history as it was. It also finds the transitive impact on decisions that build on it.
-
-See it on sample data, with nothing to install first if you have [uv](https://docs.astral.sh/uv/):
-
-```bash
-uvx --from proofline-evidence proofline demo stale-decision
-```
-
-The demo writes a readable report to `proofline-demo-stale-decision/report.html`.
+Proofline binds decisions to immutable source versions and exact citation spans. When a cited requirement changes, it marks the decision for review and shows the transitive impact on decisions that build on it.
 
 | Question | Command |
 | --- | --- |
 | Why was it built this way? | `proofline why "why PostgreSQL?"` |
-| Which decisions cite this line of a document? | `proofline blame docs/requirements.md:42` |
 | Which decisions rest on changed evidence? | `proofline check-decisions` |
 | Does today's code break a rule? | `proofline check-enforcement` |
 | What does this branch add without a decision? | `proofline find-undocumented --base main` |
+| Can I run all three checks at once? | `proofline gate` |
 | Can I share the state of our decisions? | `proofline report --output report.html` |
 
-There is also a local web page (`proofline serve`), a [read-only MCP server](docs/mcp.md), and [evidence packages](docs/evidence-packages.md) that someone else can verify offline. The [CLI reference](docs/cli-reference.md) lists everything.
+To see it on sample data without installing, use [uv](https://docs.astral.sh/uv/): `uvx --from proofline-evidence proofline demo stale-decision`. The [CLI reference](docs/cli-reference.md) lists everything else.
 
 ### Know the limits
 
-- **Rules match names and text, not meaning.** Forbidding `pymongo` does not catch `motor`. `forbid dependency` reads `pyproject.toml`, `requirements*.txt`, `package.json`, `Cargo.toml` and `go.mod`; `forbid import` reads Python only. Both compare whole names. A rule with quotes matches any text, so `forbid "express"` also stops `@nestjs/platform-express`: on two years of commits from 18 open-source projects, 78% of refusals by such npm rules were wrong, and none by the name rules ([data and limits](evals/benchmarks/rule-precision-v1.json)).
+- **Rules match names and text, not meaning.** Forbidding `pymongo` does not catch `motor`.
+- **`forbid dependency`** reads `pyproject.toml`, `requirements*.txt`, `package.json`, `Cargo.toml` and `go.mod`. **`forbid import`** reads Python only.
+- **A rule in quotes matches any text.** `forbid "express"` also stops `@nestjs/platform-express`. On public commits, 78% of refusals by such npm rules were wrong; rules by name had none ([data and limits](evals/benchmarks/rule-precision-v1.json)).
 - **Approval is a line in a file.** Proofline cannot prove that a person agreed to it, so review ADR changes like code.
-- **A valid package proves integrity, not authorship.** A signature shows control of a key, not who holds it or when it was signed.
-- **It is for one local user.** Teammates share decisions through git; hosted sync, accounts and a remote MCP server do not exist.
-- **There is no evidence yet from a real team.** Published scale figures come from synthetic data.
+- **It is for one local user.** Teams share decisions through git; there is no hosted sync.
+- **There is no evidence yet from a real team**, and Windows and Linux are not tested for current releases.
 
 ### Documentation
 
@@ -105,29 +92,23 @@ There is also a local web page (`proofline serve`), a [read-only MCP server](doc
 - **Understand:** [Architecture](docs/architecture.md) · [Decision lifecycle](docs/decision-lifecycle.md) · [Evidence packages](docs/evidence-packages.md) · [Roadmap](docs/roadmap.md)
 - **Project:** [v2.14.0 release notes](docs/releases/v2.14.0.md) · [Changelog](CHANGELOG.md) · [OpenAI plugin record](docs/submission/openai-plugin.md) · [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md) · [Security](SECURITY.md) · [Privacy](PRIVACY.md) · [Terms](TERMS.md)
 
-Licensed under the [Apache License 2.0](LICENSE).
+The PyPI distribution is `proofline-evidence`; the installed CLI and Python package are `proofline`. Licensed under the [Apache License 2.0](LICENSE).
 
 ## Tiếng Việt
 
-ADR của bạn ghi "chỉ dùng PostgreSQL". Tuần sau agent thêm MongoDB vì nó chưa từng đọc ADR đó. Proofline đọc các quyết định bạn đã có, biến chúng thành luật mà bạn đồng ý, và từ chối lần sửa vi phạm trước khi nó được ghi:
-
-```text
-Proofline: refused, nothing was written. This edit would break an approved decision.
-- decision 10d032a1 (Use PostgreSQL for all persistent data) for pyproject.toml:
-  forbid dependency pymongo
-```
+Tài liệu quyết định kỹ thuật (ADR) của bạn ghi "chỉ dùng PostgreSQL". Tuần sau agent thêm MongoDB vì chưa từng đọc nó. Proofline biến các tài liệu đó thành luật mà bạn đồng ý, và từ chối lần sửa vi phạm trước khi file được ghi.
 
 Mọi thứ chạy trên máy bạn. Không cần tài khoản, máy chủ hay nhà cung cấp AI.
 
-### Cài đặt
+### Bắt đầu
 
-Bạn cần Python 3.11 trở lên. Cài lệnh trong terminal:
+Bạn cần Python 3.11 trở lên. Trong terminal:
 
 ```bash
 pipx install proofline-evidence
 ```
 
-Sau đó gõ lần lượt trong Claude Code, tại repository của bạn:
+Trong Claude Code, mở tại repository của bạn, gõ từng dòng:
 
 ```text
 /plugin marketplace add thangldw/proofline
@@ -135,68 +116,59 @@ Sau đó gõ lần lượt trong Claude Code, tại repository của bạn:
 /proofline:setup
 ```
 
-Bước setup đọc ADR ngay tại chỗ, soạn vài luật rồi chạy thử, và chỉ thêm luật bạn đồng ý. Chưa có ADR? Nó hỏi về những lựa chọn đã thấy trong code và soạn những bản đầu tiên cùng bạn.
+Setup đọc ADR, soạn vài luật, chạy thử và chỉ thêm luật bạn đồng ý. Nếu chưa có ADR, nó hỏi về những lựa chọn đã thấy trong code rồi soạn những ADR đầu tiên cùng bạn.
 
-| Nơi dùng | Làm được gì |
+| Bạn dùng | Bạn có |
 | --- | --- |
-| Claude Code | Setup trong chat, và từ chối lần sửa trước khi ghi |
-| Codex | Cùng plugin đó: `codex plugin marketplace add thangldw/proofline`, `codex plugin add proofline@proofline`, rồi tin cậy bằng `/hooks` |
-| ChatGPT | [Chỉ có skill](https://chatgpt.com/plugins/plugins_6a6efdf2ccbc81919ebb4cb01805ebaa): giải thích và kiểm tra được quyết định, nhưng không chặn được lần sửa |
-| Trình soạn thảo khác | Kiểm tra trước mỗi lần `git push`: `proofline hook install --stage pre-push` |
-| Pull request | [PR gate](docs/pr-gate.md) cho GitHub |
+| Claude Code | Setup trong chat, và lần sửa vi phạm bị từ chối trước khi ghi |
+| Codex | Tương tự: `codex plugin marketplace add thangldw/proofline`, `codex plugin add proofline@proofline`, rồi cho phép bằng `/hooks` |
+| Trình soạn thảo khác | Kiểm tra trước mỗi lần push: `proofline setup`, rồi `proofline hook install --stage pre-push` |
+| Pull request trên GitHub | [PR gate](docs/pr-gate.md) |
+| ChatGPT | [Skill](https://chatgpt.com/plugins/plugins_6a6efdf2ccbc81919ebb4cb01805ebaa) giải thích và kiểm tra quyết định; không chặn được chỉnh sửa |
 
-Trên PyPI, gói có tên `proofline-evidence`; lệnh và Python package sau khi cài là `proofline`.
+### Viết luật
 
-### Một luật trông thế nào
+Luật là một dòng nằm ngay trong ADR của nó, nên team review luật cùng lúc với quyết định:
 
-Luật là một dòng nằm ngay trong ADR của nó, nên được review và lưu phiên bản cùng quyết định:
+| Luật | Ý nghĩa |
+| --- | --- |
+| `Enforce: forbid dependency pymongo` | Không file khai báo thư viện nào được có gói này |
+| `Enforce: forbid import requests in src/core/**/*.py` | Các file Python này không được import module này |
+| `Enforce: forbid "verify=False" in src/**/*.py` | Các file này không được chứa đoạn chữ này |
+| `Enforce: require "import structlog" in src/**/*.py` | Ít nhất một trong các file này phải chứa đoạn chữ này |
+| `Enforce: require file docs/runbook.md` | File này phải tồn tại |
 
-```text
-Enforce: forbid dependency pymongo
-Enforce: forbid import requests in src/core/**/*.py
-Enforce: forbid "verify=False" in src/**/*.py
-Enforce: require "import structlog" in src/**/*.py
-Enforce: require file docs/runbook.md
-```
-
-Chạy thử mà không thay đổi gì:
+Hãy chạy thử trước. Lệnh này không thay đổi gì:
 
 ```bash
 proofline try-rule 'forbid dependency pymongo' --line '"pymongo>=4",'
 ```
 
-Khi bạn thay ADR hoặc xoá dòng đó, luật hết hiệu lực vào lần kế tiếp Proofline đọc tài liệu.
+Muốn bỏ một luật, hãy thay ADR bằng bản mới hoặc xoá dòng đó.
 
-### Biết khi nào một quyết định đã cũ
+### Biết lý do, và biết điều gì đã lỗi thời
 
-Proofline gắn mỗi quyết định với đúng phiên bản và đúng đoạn tài liệu mà nó trích dẫn. Khi yêu cầu được trích dẫn thay đổi, Proofline đánh dấu quyết định cần xem lại và giữ nguyên lịch sử. Nó cũng tìm những quyết định khác bị ảnh hưởng theo.
-
-Xem thử với dữ liệu mẫu, không cần cài trước nếu bạn có [uv](https://docs.astral.sh/uv/):
-
-```bash
-uvx --from proofline-evidence proofline demo stale-decision
-```
-
-Demo ghi báo cáo dễ đọc vào `proofline-demo-stale-decision/report.html`.
+Proofline gắn mỗi quyết định với đúng phiên bản và đúng đoạn của tài liệu nguồn. Khi yêu cầu được trích dẫn thay đổi, quyết định được đánh dấu cần xem lại, kèm những quyết định khác bị ảnh hưởng theo.
 
 | Câu hỏi | Lệnh |
 | --- | --- |
-| Vì sao lại làm như vậy? | `proofline why "why PostgreSQL?"` |
-| Quyết định nào trích dẫn dòng này của tài liệu? | `proofline blame docs/requirements.md:42` |
+| Vì sao lại xây dựng như vậy? | `proofline why "why PostgreSQL?"` |
 | Quyết định nào dựa trên tài liệu đã đổi? | `proofline check-decisions` |
-| Code hôm nay có vi phạm luật nào không? | `proofline check-enforcement` |
+| Code hiện tại có phá luật nào không? | `proofline check-enforcement` |
 | Nhánh này thêm gì mà chưa có quyết định? | `proofline find-undocumented --base main` |
-| Làm sao chia sẻ tình trạng các quyết định? | `proofline report --output report.html` |
+| Chạy cả ba kiểm tra cùng lúc? | `proofline gate` |
+| Chia sẻ tình trạng các quyết định? | `proofline report --output report.html` |
 
-Ngoài ra còn có trang web local (`proofline serve`), [MCP server chỉ đọc](docs/mcp.md) và [evidence package](docs/evidence-packages.md) mà người khác có thể tự kiểm tra offline. Xem mọi lệnh trong [tham khảo CLI](docs/cli-reference.md).
+Muốn xem trên dữ liệu mẫu mà không cần cài, dùng [uv](https://docs.astral.sh/uv/): `uvx --from proofline-evidence proofline demo stale-decision`. [Tài liệu CLI](docs/cli-reference.md) liệt kê mọi lệnh khác.
 
 ### Giới hạn cần biết
 
-- **Luật so khớp tên và chữ, không hiểu nghĩa.** Cấm `pymongo` không bắt được `motor`. `forbid dependency` đọc `pyproject.toml`, `requirements*.txt`, `package.json`, `Cargo.toml` và `go.mod`; `forbid import` chỉ đọc Python. Cả hai so khớp nguyên tên. Luật có dấu nháy khớp mọi đoạn chữ, nên `forbid "express"` chặn luôn `@nestjs/platform-express`: trên hai năm commit của 18 dự án mã nguồn mở, 78% số lần chặn của luật npm kiểu này là nhầm, còn luật theo tên không nhầm lần nào ([số liệu và giới hạn](evals/benchmarks/rule-precision-v1.json)).
-- **Duyệt chỉ là một dòng trong file.** Proofline không chứng minh được người đồng ý là người thật, nên hãy review thay đổi ADR như review code.
-- **Package hợp lệ chứng minh nội dung còn nguyên, không chứng minh ai tạo ra nó.** Chữ ký cho thấy có quyền dùng khoá, không cho biết ai giữ khoá hay ký lúc nào.
-- **Dành cho một người dùng trên máy của họ.** Đồng đội chia sẻ quyết định qua git; chưa có đồng bộ hosted, tài khoản hay remote MCP server.
-- **Chưa có bằng chứng từ team thật.** Các số liệu quy mô đã công bố đến từ dữ liệu tổng hợp.
+- **Luật so khớp tên và chữ, không hiểu nghĩa.** Cấm `pymongo` không bắt được `motor`.
+- **`forbid dependency`** đọc `pyproject.toml`, `requirements*.txt`, `package.json`, `Cargo.toml` và `go.mod`. **`forbid import`** chỉ đọc Python.
+- **Luật có dấu nháy khớp mọi đoạn chữ.** `forbid "express"` chặn luôn `@nestjs/platform-express`. Trên các commit công khai, 78% số lần chặn của luật npm kiểu này là nhầm; luật theo tên không nhầm lần nào ([số liệu và giới hạn](evals/benchmarks/rule-precision-v1.json)).
+- **Duyệt chỉ là một dòng trong file.** Proofline không chứng minh được đó là người thật đồng ý, nên hãy review thay đổi ADR như code.
+- **Dành cho một người dùng trên máy.** Team chia sẻ quyết định qua git; không có đồng bộ qua máy chủ.
+- **Chưa có số liệu từ một team thật**, và các bản hiện tại chưa được thử trên Windows và Linux.
 
 ### Tài liệu
 
@@ -204,29 +176,23 @@ Ngoài ra còn có trang web local (`proofline serve`), [MCP server chỉ đọc
 - **Tìm hiểu:** [Kiến trúc](docs/architecture.md) · [Vòng đời quyết định](docs/decision-lifecycle.md) · [Evidence package](docs/evidence-packages.md) · [Lộ trình](docs/roadmap.md)
 - **Dự án:** [Ghi chú phát hành v2.14.0](docs/releases/v2.14.0.md) · [Changelog](CHANGELOG.md) · [Hồ sơ plugin OpenAI](docs/submission/openai-plugin.md) · [Đóng góp](CONTRIBUTING.md) · [Hỗ trợ](SUPPORT.md) · [Bảo mật](SECURITY.md) · [Quyền riêng tư](PRIVACY.md) · [Điều khoản](TERMS.md)
 
-Phát hành theo [Apache License 2.0](LICENSE).
+Tên gói trên PyPI là `proofline-evidence`; lệnh và package Python là `proofline`. Giấy phép [Apache License 2.0](LICENSE).
 
 ## 日本語
 
-ADR には「PostgreSQL のみ」と書いてあるのに、翌週 agent が MongoDB を追加してしまう。ADR を読んでいないからです。Proofline は既存の決定を読み、あなたが同意したルールに変え、違反する編集を書き込まれる前に拒否します。
+ADR(技術的な決定の記録)には「PostgreSQL だけを使う」とあります。翌週、それを読んでいないエージェントが MongoDB を追加します。Proofline は ADR を、あなたが同意したルールに変え、違反する編集を書き込み前に拒否します。
 
-```text
-Proofline: refused, nothing was written. This edit would break an approved decision.
-- decision 10d032a1 (Use PostgreSQL for all persistent data) for pyproject.toml:
-  forbid dependency pymongo
-```
+すべて自分の PC で動きます。アカウント、サーバー、AI プロバイダーは不要です。
 
-すべて手元のコンピューターで動きます。アカウント、サーバー、AI プロバイダーの準備は不要です。
+### はじめる
 
-### インストール
-
-Python 3.11 以上が必要です。ターミナルでコマンドをインストールします。
+Python 3.11 以降が必要です。ターミナルで:
 
 ```bash
 pipx install proofline-evidence
 ```
 
-次に、対象の repository で Claude Code に一つずつ入力します。
+リポジトリで Claude Code を開き、1 行ずつ入力します:
 
 ```text
 /plugin marketplace add thangldw/proofline
@@ -234,73 +200,64 @@ pipx install proofline-evidence
 /proofline:setup
 ```
 
-Setup は ADR を元の場所で読み、いくつかのルールを下書きして試し、同意したものだけを追加します。ADR がまだない場合は、コードに表れている選択について質問し、最初の ADR を一緒に下書きします。
+Setup は ADR を読み、いくつかのルールを下書きして試し、同意したものだけを追加します。ADR がない場合は、コードから分かる選択について質問し、最初の ADR を一緒に下書きします。
 
-| 使う場所 | できること |
+| 使うもの | できること |
 | --- | --- |
-| Claude Code | チャットでの setup と、書き込み前の編集拒否 |
-| Codex | 同じ plugin。`codex plugin marketplace add thangldw/proofline`、`codex plugin add proofline@proofline` の後、`/hooks` で信頼します |
-| ChatGPT | [Skill のみ](https://chatgpt.com/plugins/plugins_6a6efdf2ccbc81919ebb4cb01805ebaa)。決定の説明と確認はできますが、編集は止められません |
-| その他のエディター | `git push` のたびに検査: `proofline hook install --stage pre-push` |
-| Pull request | GitHub 用の [PR gate](docs/pr-gate.md) |
+| Claude Code | チャットでの設定と、書き込み前の編集拒否 |
+| Codex | 同じ機能: `codex plugin marketplace add thangldw/proofline`、`codex plugin add proofline@proofline` のあと `/hooks` で許可 |
+| その他のエディター | push のたびに検査: `proofline setup` のあと `proofline hook install --stage pre-push` |
+| GitHub の pull request | [PR gate](docs/pr-gate.md) |
+| ChatGPT | 決定の説明と確認をする [skill](https://chatgpt.com/plugins/plugins_6a6efdf2ccbc81919ebb4cb01805ebaa)。編集は止められません |
 
-PyPI での名前は `proofline-evidence`、インストールされるコマンドと Python package の名前は `proofline` です。
+### ルールを書く
 
-### ルールの書き方
+ルールは ADR の中の 1 行なので、決定と一緒にレビューできます:
 
-ルールは ADR の中の一行です。決定と一緒に review され、履歴に残ります。
+| ルール | 意味 |
+| --- | --- |
+| `Enforce: forbid dependency pymongo` | どの依存定義ファイルにもこの package を書けない |
+| `Enforce: forbid import requests in src/core/**/*.py` | これらの Python ファイルはこの module を import できない |
+| `Enforce: forbid "verify=False" in src/**/*.py` | これらのファイルにこの文字列を書けない |
+| `Enforce: require "import structlog" in src/**/*.py` | これらのファイルの少なくとも 1 つにこの文字列が必要 |
+| `Enforce: require file docs/runbook.md` | このファイルが必要 |
 
-```text
-Enforce: forbid dependency pymongo
-Enforce: forbid import requests in src/core/**/*.py
-Enforce: forbid "verify=False" in src/**/*.py
-Enforce: require "import structlog" in src/**/*.py
-Enforce: require file docs/runbook.md
-```
-
-何も変更せずに試せます。
+先に試せます。何も変更しません:
 
 ```bash
 proofline try-rule 'forbid dependency pymongo' --line '"pymongo>=4",'
 ```
 
-ADR を置き換えるか、その行を消すと、次に Proofline が文書を読んだ時点でルールは無効になります。
+ルールをやめるには、ADR を新しいものに置き換えるか、その行を削除します。
 
-### 決定が古くなったことを知る
+### 理由と、古くなった決定を知る
 
-Proofline は、決定を引用元の正確な version と範囲に結び付けます。引用した要件が変わると、履歴はそのままに、その決定を要確認にします。その決定を前提とする別の決定への影響も見つけます。
-
-[uv](https://docs.astral.sh/uv/) があれば、事前のインストールなしでサンプルを試せます。
-
-```bash
-uvx --from proofline-evidence proofline demo stale-decision
-```
-
-読みやすいレポートが `proofline-demo-stale-decision/report.html` に作成されます。
+Proofline は決定を、元の資料の特定の version と引用箇所に結び付けます。引用した要件が変わると、その決定を要確認とし、それに基づく他の決定への影響も示します。
 
 | 知りたいこと | コマンド |
 | --- | --- |
-| なぜこの設計なのか | `proofline why "why PostgreSQL?"` |
-| 文書のこの行を引用する決定はどれか | `proofline blame docs/requirements.md:42` |
+| なぜこの作りなのか | `proofline why "why PostgreSQL?"` |
 | 根拠が変わった決定はどれか | `proofline check-decisions` |
-| 今のコードはルールに違反しているか | `proofline check-enforcement` |
-| この branch が決定なしに追加したものは何か | `proofline find-undocumented --base main` |
-| 決定の状態を共有したい | `proofline report --output report.html` |
+| 今のコードはルールに違反していないか | `proofline check-enforcement` |
+| このブランチが決定なしで追加したものは | `proofline find-undocumented --base main` |
+| 3 つの検査をまとめて行うには | `proofline gate` |
+| 決定の状態を共有するには | `proofline report --output report.html` |
 
-ローカルの web ページ (`proofline serve`)、[読み取り専用の MCP server](docs/mcp.md)、他の人がオフラインで検証できる [evidence package](docs/evidence-packages.md) もあります。全コマンドは [CLI reference](docs/cli-reference.md) にあります。
+Install せずにサンプルデータで試すには [uv](https://docs.astral.sh/uv/) を使います: `uvx --from proofline-evidence proofline demo stale-decision`。その他のコマンドは [CLI リファレンス](docs/cli-reference.md) にあります。
 
-### 知っておくべき限界
+### 限界
 
-- **ルールは名前と文字列の一致であり、意味は見ません。** `pymongo` を禁止しても `motor` は検出しません。`forbid dependency` は `pyproject.toml`、`requirements*.txt`、`package.json`、`Cargo.toml`、`go.mod` を読み、`forbid import` は Python だけを読みます。どちらも名前全体を比べます。引用符付きのルールは任意の文字列に一致するため、`forbid "express"` は `@nestjs/platform-express` も拒否します。18 のオープンソースプロジェクトの 2 年分の commit では、この形の npm ルールによる拒否の 78% が誤りで、名前のルールでは誤りがありませんでした ([データと限界](evals/benchmarks/rule-precision-v1.json))。
-- **承認はファイルの一行です。** 人が同意したことは証明できないため、ADR の変更は code と同じように review してください。
-- **有効な package が示すのは内容が変わっていないことで、作成者ではありません。** 署名は鍵を使えることを示しますが、誰が持つ鍵か、いつ署名したかは示しません。
-- **一人のローカルユーザー向けです。** チームでは git で決定を共有します。ホスト型の同期、アカウント、remote MCP server はありません。
-- **実際のチームでの実績はまだありません。** 公開している規模の数値は合成データによるものです。
+- **ルールは名前と文字列の一致であり、意味は見ません。** `pymongo` を禁止しても `motor` は検出しません。
+- **`forbid dependency`** は `pyproject.toml`、`requirements*.txt`、`package.json`、`Cargo.toml`、`go.mod` を読みます。**`forbid import`** は Python だけを読みます。
+- **引用符付きのルールは任意の文字列に一致します。** `forbid "express"` は `@nestjs/platform-express` も拒否します。公開 commit では、この形の npm ルールによる拒否の 78% が誤りで、名前のルールでは誤りがありませんでした ([データと限界](evals/benchmarks/rule-precision-v1.json))。
+- **承認はファイルの 1 行にすぎません。** 人が同意したことは証明できないため、ADR の変更はコードと同じようにレビューしてください。
+- **1 人のローカルユーザー向けです。** チームでは git で決定を共有します。サーバー経由の同期はありません。
+- **実際のチームでの実績データはまだありません。** 現在の release は Windows と Linux で試していません。
 
 ### ドキュメント
 
-- **使う:** [はじめに](docs/getting-started.md) · [Agent と MCP](docs/mcp.md) · [PR gate](docs/pr-gate.md) · [CLI](docs/cli-reference.md) · [API](docs/api-reference.md) · [運用](docs/operations.md)
+- **使う:** [はじめに](docs/getting-started.md) · [エージェントと MCP](docs/mcp.md) · [PR gate](docs/pr-gate.md) · [CLI](docs/cli-reference.md) · [API](docs/api-reference.md) · [運用](docs/operations.md)
 - **理解する:** [アーキテクチャ](docs/architecture.md) · [決定のライフサイクル](docs/decision-lifecycle.md) · [Evidence package](docs/evidence-packages.md) · [ロードマップ](docs/roadmap.md)
 - **プロジェクト:** [v2.14.0 リリースノート](docs/releases/v2.14.0.md) · [Changelog](CHANGELOG.md) · [OpenAI plugin の記録](docs/submission/openai-plugin.md) · [Contributing](CONTRIBUTING.md) · [サポート](SUPPORT.md) · [セキュリティ](SECURITY.md) · [プライバシー](PRIVACY.md) · [利用規約](TERMS.md)
 
-[Apache License 2.0](LICENSE) で公開しています。
+PyPI の配布名は `proofline-evidence`、CLI と Python package の名前は `proofline` です。[Apache License 2.0](LICENSE) で提供します。
