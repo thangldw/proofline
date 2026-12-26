@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from .decision_code_refs import scan_code_refs
-from .decision_enforce import _files, parse_rule, rules_in_quote
+from .decision_enforce import parse_rule, rule_files, rules_in_quote
 from .models import Decision, DecisionRelation
 
 DEPENDENCY_KINDS = frozenset({"based_on", "implements"})
@@ -130,7 +130,7 @@ def what_if_superseded(session: Session, reference: str, root: Path) -> WhatIf:
     rules: list[dict[str, object]] = []
     for index, text in enumerate(dict.fromkeys(texts), start=1):
         parsed = parse_rule(text)
-        covered = len(_files(root, parsed.glob)) if parsed and parsed.kind != "require_file" else 0
+        covered = len(rule_files(root, parsed)) if parsed and parsed.kind != "require_file" else 0
         rules.append({"index": index, "rule": text, "files_covered": covered})
     notes = []
     if target.status not in ("active", "accepted"):

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -11,8 +11,9 @@ from sqlalchemy.orm import Session
 
 from .decision_context import ContextItem, build_context
 from .decision_enforce import (
+    Rule,
+    _read,
     check_enforcement,
-    glob_regex,
     governing_rules,
     parse_rule,
     rules_in_quote,
@@ -38,6 +39,23 @@ class PatchFile:
     path: str
     is_new: bool
     added: list[str]
+    source: str | None = None  # the old name of a moved file
+    hunks: list[tuple[list[str], list[str]]] = field(default_factory=list)
+
+    def after(self, before: str | None) -> str | None:
+        """The file once the patch is applied; None when the patch does not fit."""
+
+        if self.is_new:
+            return "\n".join(self.added)
+        for old, new in self.hunks:
+            before = _replaced(before, "\n".join(old), "\n".join(new))
+        return before
+
+
+def _replaced(text: str | None, old: object, new: object, every: bool = False) -> str | None:
+    if text is None or not isinstance(old, str) or not isinstance(new, str) or old not in text:
+        return None
+    return text.replace(old, new) if every else text.replace(old, new, 1)
 
 
 PREAMBLE = (
@@ -66,9 +84,19 @@ def _patch_files(event: dict[str, Any]) -> list[PatchFile]:
             files.append(PatchFile(header.group(2).strip(), header.group(1) == "Add", []))
         elif files and (moved := _PATCH_MOVE.match(line)):
             # The new name holds the added lines; the old one still matters for its decisions.
-            files.append(PatchFile(moved.group(1).strip(), False, []))
-        elif files and line.startswith("+"):
-            files[-1].added.append(line[1:])
+            files.append(PatchFile(moved.group(1).strip(), False, [], files[-1].path))
+        elif files and line.startswith("@@"):
+            files[-1].hunks.append(([], []))
+        elif files and line[:1] in ("+", "-", " "):
+            if not files[-1].hunks:
+                files[-1].hunks.append(([], []))
+            old, new = files[-1].hunks[-1]
+            if line[0] != "+":
+                old.append(line[1:])
+            if line[0] != "-":
+                new.append(line[1:])
+            if line[0] == "+":
+                files[-1].added.append(line[1:])
     return files
 
 
@@ -131,22 +159,68 @@ def _added_lines(event: dict[str, Any], root: Path) -> list[tuple[str, str]]:
     return [(path, line) for path, lines in pairs if path is not None for line in lines]
 
 
+def _contents(event: dict[str, Any], root: Path) -> dict[str, tuple[str, str | None]]:
+    """(before, after) of every file the pending edit touches; after is None when unknown."""
+
+    patch = _patch_files(event)
+    if patch:
+        found = {}
+        for item in patch:
+            path, source = _inside(item.path, root), _inside(item.source or item.path, root)
+            if path is not None and source is not None:
+                before = _read(root / source)
+                found[path] = ("" if item.source else before or "", item.after(before))
+        return found
+    path, tool_input = target_path(event, root), event.get("tool_input")
+    if path is None or not isinstance(tool_input, dict):
+        return {}
+    before = _read(root / path)
+    if event.get("tool_name") == "Write":
+        content = tool_input.get("content")
+        return {path: (before or "", content if isinstance(content, str) else None)}
+    edits = tool_input.get("edits") if event.get("tool_name") == "MultiEdit" else [tool_input]
+    after = before if before is not None else ""
+    text: str | None = after
+    for edit in edits if isinstance(edits, list) else []:
+        if not isinstance(edit, dict):
+            return {path: (after, None)}
+        old, new = edit.get("old_string"), edit.get("new_string")
+        text = _replaced(text, old, new, edit.get("replace_all") is True)
+    return {path: (after, text)}
+
+
+def _newly_broken(
+    rule: Rule, added: list[tuple[str, str]], contents: dict[str, tuple[str, str | None]]
+) -> str | None:
+    """The file in which the pending edit would break a forbid rule."""
+
+    for path in dict.fromkeys(path for path, _ in added):
+        if not rule.covers(path):
+            continue
+        before, after = contents.get(path, ("", None))
+        if rule.structured and after is not None:
+            # Moving or reformatting what is already there adds nothing; `post` still reports it.
+            if len(rule.forbidden_lines(path, after)) > len(rule.forbidden_lines(path, before)):
+                return path
+        elif any(rule.forbidden_line(path, line) for name, line in added if name == path):
+            return path
+    return None
+
+
 def _refusal(session: Session, event: dict[str, Any], root: Path) -> dict[str, Any] | None:
     """Refuse an edit that would add forbidden text, so the file never holds it."""
 
     added = _added_lines(event, root)
     if not added:
         return None
+    contents = _contents(event, root)
     broken: list[str] = []
     for decision, texts in governing_rules(session, root):
         for text in texts:
             rule = parse_rule(text)
-            if rule is None or rule.kind != "forbid":
+            if rule is None or not rule.kind.startswith("forbid"):
                 continue
-            glob = glob_regex(rule.glob)
-            hit = next(
-                (path for path, line in added if rule.pattern in line and glob.match(path)), None
-            )
+            hit = _newly_broken(rule, added, contents)
             if hit is not None:
                 broken.append(
                     f"- decision {decision.id[:8]} ({_clean(decision.title, 120)}) for {hit}: "

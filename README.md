@@ -15,7 +15,7 @@ Your ADRs say "PostgreSQL only". Next week an agent adds MongoDB, because it nev
 ```text
 Proofline: refused, nothing was written. This edit would break an approved decision.
 - decision 10d032a1 (Use PostgreSQL for all persistent data) for pyproject.toml:
-  forbid "pymongo" in pyproject.toml
+  forbid dependency pymongo
 ```
 
 Everything runs on your computer. There is no account, no server and no AI provider to set up.
@@ -53,7 +53,9 @@ The PyPI distribution is `proofline-evidence`; the installed CLI and Python pack
 A rule is one line in the ADR it belongs to, so it is reviewed and versioned with the decision:
 
 ```text
-Enforce: forbid "pymongo" in pyproject.toml
+Enforce: forbid dependency pymongo
+Enforce: forbid import requests in src/core/**/*.py
+Enforce: forbid "verify=False" in src/**/*.py
 Enforce: require "import structlog" in src/**/*.py
 Enforce: require file docs/runbook.md
 ```
@@ -61,7 +63,7 @@ Enforce: require file docs/runbook.md
 Try one without changing anything:
 
 ```bash
-proofline try-rule 'forbid "pymongo" in pyproject.toml' --line '"pymongo>=4",'
+proofline try-rule 'forbid dependency pymongo' --line '"pymongo>=4",'
 ```
 
 Replace the ADR, or remove the line, and the rule stops applying the next time Proofline reads your documents.
@@ -91,7 +93,7 @@ There is also a local web page (`proofline serve`), a [read-only MCP server](doc
 
 ### Know the limits
 
-- **Rules match text, not meaning.** Forbidding `pymongo` does not catch `motor`. It also refuses longer names: `forbid "express" in package.json` stops `@nestjs/platform-express`. Replaying two years of commits from 18 open-source projects, 78% of refusals by npm dependency rules were wrong, 39% for Python dependencies, and 5% for a pair of `import X` and `from X` rules ([data](evals/benchmarks/rule-precision-v1.json)). Try a rule with `proofline try-rule` first.
+- **Rules match names and text, not meaning.** Forbidding `pymongo` does not catch `motor`. `forbid dependency` reads `pyproject.toml`, `requirements*.txt`, `package.json`, `Cargo.toml` and `go.mod`; `forbid import` reads Python only. Both compare whole names. A rule with quotes matches any text, so `forbid "express"` also stops `@nestjs/platform-express`: on two years of commits from 18 open-source projects, 78% of refusals by such npm rules were wrong, and none by the name rules ([data and limits](evals/benchmarks/rule-precision-v1.json)).
 - **Approval is a line in a file.** Proofline cannot prove that a person agreed to it, so review ADR changes like code.
 - **A valid package proves integrity, not authorship.** A signature shows control of a key, not who holds it or when it was signed.
 - **It is for one local user.** Teammates share decisions through git; hosted sync, accounts and a remote MCP server do not exist.
@@ -101,7 +103,7 @@ There is also a local web page (`proofline serve`), a [read-only MCP server](doc
 
 - **Use:** [Getting started](docs/getting-started.md) · [Agents and MCP](docs/mcp.md) · [PR gate](docs/pr-gate.md) · [CLI](docs/cli-reference.md) · [API](docs/api-reference.md) · [Operations](docs/operations.md)
 - **Understand:** [Architecture](docs/architecture.md) · [Decision lifecycle](docs/decision-lifecycle.md) · [Evidence packages](docs/evidence-packages.md) · [Roadmap](docs/roadmap.md)
-- **Project:** [v2.13.0 release notes](docs/releases/v2.13.0.md) · [Changelog](CHANGELOG.md) · [OpenAI plugin record](docs/submission/openai-plugin.md) · [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md) · [Security](SECURITY.md) · [Privacy](PRIVACY.md) · [Terms](TERMS.md)
+- **Project:** [v2.14.0 release notes](docs/releases/v2.14.0.md) · [Changelog](CHANGELOG.md) · [OpenAI plugin record](docs/submission/openai-plugin.md) · [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md) · [Security](SECURITY.md) · [Privacy](PRIVACY.md) · [Terms](TERMS.md)
 
 Licensed under the [Apache License 2.0](LICENSE).
 
@@ -112,7 +114,7 @@ ADR của bạn ghi "chỉ dùng PostgreSQL". Tuần sau agent thêm MongoDB vì
 ```text
 Proofline: refused, nothing was written. This edit would break an approved decision.
 - decision 10d032a1 (Use PostgreSQL for all persistent data) for pyproject.toml:
-  forbid "pymongo" in pyproject.toml
+  forbid dependency pymongo
 ```
 
 Mọi thứ chạy trên máy bạn. Không cần tài khoản, máy chủ hay nhà cung cấp AI.
@@ -150,7 +152,9 @@ Trên PyPI, gói có tên `proofline-evidence`; lệnh và Python package sau kh
 Luật là một dòng nằm ngay trong ADR của nó, nên được review và lưu phiên bản cùng quyết định:
 
 ```text
-Enforce: forbid "pymongo" in pyproject.toml
+Enforce: forbid dependency pymongo
+Enforce: forbid import requests in src/core/**/*.py
+Enforce: forbid "verify=False" in src/**/*.py
 Enforce: require "import structlog" in src/**/*.py
 Enforce: require file docs/runbook.md
 ```
@@ -158,7 +162,7 @@ Enforce: require file docs/runbook.md
 Chạy thử mà không thay đổi gì:
 
 ```bash
-proofline try-rule 'forbid "pymongo" in pyproject.toml' --line '"pymongo>=4",'
+proofline try-rule 'forbid dependency pymongo' --line '"pymongo>=4",'
 ```
 
 Khi bạn thay ADR hoặc xoá dòng đó, luật hết hiệu lực vào lần kế tiếp Proofline đọc tài liệu.
@@ -188,7 +192,7 @@ Ngoài ra còn có trang web local (`proofline serve`), [MCP server chỉ đọc
 
 ### Giới hạn cần biết
 
-- **Luật so khớp chữ, không hiểu nghĩa.** Cấm `pymongo` không bắt được `motor`. Luật cũng chặn cả tên dài hơn: `forbid "express" in package.json` chặn luôn `@nestjs/platform-express`. Khi chạy lại hai năm commit của 18 dự án mã nguồn mở, 78% số lần chặn của luật dependency npm là nhầm, với dependency Python là 39%, còn cặp luật `import X` và `from X` là 5% ([số liệu](evals/benchmarks/rule-precision-v1.json)). Hãy thử luật bằng `proofline try-rule` trước.
+- **Luật so khớp tên và chữ, không hiểu nghĩa.** Cấm `pymongo` không bắt được `motor`. `forbid dependency` đọc `pyproject.toml`, `requirements*.txt`, `package.json`, `Cargo.toml` và `go.mod`; `forbid import` chỉ đọc Python. Cả hai so khớp nguyên tên. Luật có dấu nháy khớp mọi đoạn chữ, nên `forbid "express"` chặn luôn `@nestjs/platform-express`: trên hai năm commit của 18 dự án mã nguồn mở, 78% số lần chặn của luật npm kiểu này là nhầm, còn luật theo tên không nhầm lần nào ([số liệu và giới hạn](evals/benchmarks/rule-precision-v1.json)).
 - **Duyệt chỉ là một dòng trong file.** Proofline không chứng minh được người đồng ý là người thật, nên hãy review thay đổi ADR như review code.
 - **Package hợp lệ chứng minh nội dung còn nguyên, không chứng minh ai tạo ra nó.** Chữ ký cho thấy có quyền dùng khoá, không cho biết ai giữ khoá hay ký lúc nào.
 - **Dành cho một người dùng trên máy của họ.** Đồng đội chia sẻ quyết định qua git; chưa có đồng bộ hosted, tài khoản hay remote MCP server.
@@ -198,7 +202,7 @@ Ngoài ra còn có trang web local (`proofline serve`), [MCP server chỉ đọc
 
 - **Sử dụng:** [Bắt đầu](docs/getting-started.md) · [Agent và MCP](docs/mcp.md) · [PR gate](docs/pr-gate.md) · [CLI](docs/cli-reference.md) · [API](docs/api-reference.md) · [Vận hành](docs/operations.md)
 - **Tìm hiểu:** [Kiến trúc](docs/architecture.md) · [Vòng đời quyết định](docs/decision-lifecycle.md) · [Evidence package](docs/evidence-packages.md) · [Lộ trình](docs/roadmap.md)
-- **Dự án:** [Ghi chú phát hành v2.13.0](docs/releases/v2.13.0.md) · [Changelog](CHANGELOG.md) · [Hồ sơ plugin OpenAI](docs/submission/openai-plugin.md) · [Đóng góp](CONTRIBUTING.md) · [Hỗ trợ](SUPPORT.md) · [Bảo mật](SECURITY.md) · [Quyền riêng tư](PRIVACY.md) · [Điều khoản](TERMS.md)
+- **Dự án:** [Ghi chú phát hành v2.14.0](docs/releases/v2.14.0.md) · [Changelog](CHANGELOG.md) · [Hồ sơ plugin OpenAI](docs/submission/openai-plugin.md) · [Đóng góp](CONTRIBUTING.md) · [Hỗ trợ](SUPPORT.md) · [Bảo mật](SECURITY.md) · [Quyền riêng tư](PRIVACY.md) · [Điều khoản](TERMS.md)
 
 Phát hành theo [Apache License 2.0](LICENSE).
 
@@ -209,7 +213,7 @@ ADR には「PostgreSQL のみ」と書いてあるのに、翌週 agent が Mon
 ```text
 Proofline: refused, nothing was written. This edit would break an approved decision.
 - decision 10d032a1 (Use PostgreSQL for all persistent data) for pyproject.toml:
-  forbid "pymongo" in pyproject.toml
+  forbid dependency pymongo
 ```
 
 すべて手元のコンピューターで動きます。アカウント、サーバー、AI プロバイダーの準備は不要です。
@@ -247,7 +251,9 @@ PyPI での名前は `proofline-evidence`、インストールされるコマン
 ルールは ADR の中の一行です。決定と一緒に review され、履歴に残ります。
 
 ```text
-Enforce: forbid "pymongo" in pyproject.toml
+Enforce: forbid dependency pymongo
+Enforce: forbid import requests in src/core/**/*.py
+Enforce: forbid "verify=False" in src/**/*.py
 Enforce: require "import structlog" in src/**/*.py
 Enforce: require file docs/runbook.md
 ```
@@ -255,7 +261,7 @@ Enforce: require file docs/runbook.md
 何も変更せずに試せます。
 
 ```bash
-proofline try-rule 'forbid "pymongo" in pyproject.toml' --line '"pymongo>=4",'
+proofline try-rule 'forbid dependency pymongo' --line '"pymongo>=4",'
 ```
 
 ADR を置き換えるか、その行を消すと、次に Proofline が文書を読んだ時点でルールは無効になります。
@@ -285,7 +291,7 @@ uvx --from proofline-evidence proofline demo stale-decision
 
 ### 知っておくべき限界
 
-- **ルールは文字列の一致であり、意味は見ません。** `pymongo` を禁止しても `motor` は検出しません。より長い名前も止めます。`forbid "express" in package.json` は `@nestjs/platform-express` も拒否します。18 のオープンソースプロジェクトの 2 年分の commit で試すと、誤った拒否の割合は npm の依存ルールで 78%、Python の依存ルールで 39%、`import X` と `from X` を組にしたルールで 5% でした ([データ](evals/benchmarks/rule-precision-v1.json))。先に `proofline try-rule` で試してください。
+- **ルールは名前と文字列の一致であり、意味は見ません。** `pymongo` を禁止しても `motor` は検出しません。`forbid dependency` は `pyproject.toml`、`requirements*.txt`、`package.json`、`Cargo.toml`、`go.mod` を読み、`forbid import` は Python だけを読みます。どちらも名前全体を比べます。引用符付きのルールは任意の文字列に一致するため、`forbid "express"` は `@nestjs/platform-express` も拒否します。18 のオープンソースプロジェクトの 2 年分の commit では、この形の npm ルールによる拒否の 78% が誤りで、名前のルールでは誤りがありませんでした ([データと限界](evals/benchmarks/rule-precision-v1.json))。
 - **承認はファイルの一行です。** 人が同意したことは証明できないため、ADR の変更は code と同じように review してください。
 - **有効な package が示すのは内容が変わっていないことで、作成者ではありません。** 署名は鍵を使えることを示しますが、誰が持つ鍵か、いつ署名したかは示しません。
 - **一人のローカルユーザー向けです。** チームでは git で決定を共有します。ホスト型の同期、アカウント、remote MCP server はありません。
@@ -295,6 +301,6 @@ uvx --from proofline-evidence proofline demo stale-decision
 
 - **使う:** [はじめに](docs/getting-started.md) · [Agent と MCP](docs/mcp.md) · [PR gate](docs/pr-gate.md) · [CLI](docs/cli-reference.md) · [API](docs/api-reference.md) · [運用](docs/operations.md)
 - **理解する:** [アーキテクチャ](docs/architecture.md) · [決定のライフサイクル](docs/decision-lifecycle.md) · [Evidence package](docs/evidence-packages.md) · [ロードマップ](docs/roadmap.md)
-- **プロジェクト:** [v2.13.0 リリースノート](docs/releases/v2.13.0.md) · [Changelog](CHANGELOG.md) · [OpenAI plugin の記録](docs/submission/openai-plugin.md) · [Contributing](CONTRIBUTING.md) · [サポート](SUPPORT.md) · [セキュリティ](SECURITY.md) · [プライバシー](PRIVACY.md) · [利用規約](TERMS.md)
+- **プロジェクト:** [v2.14.0 リリースノート](docs/releases/v2.14.0.md) · [Changelog](CHANGELOG.md) · [OpenAI plugin の記録](docs/submission/openai-plugin.md) · [Contributing](CONTRIBUTING.md) · [サポート](SUPPORT.md) · [セキュリティ](SECURITY.md) · [プライバシー](PRIVACY.md) · [利用規約](TERMS.md)
 
 [Apache License 2.0](LICENSE) で公開しています。

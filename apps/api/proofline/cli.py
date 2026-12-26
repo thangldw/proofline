@@ -2055,7 +2055,7 @@ def main(argv: list[str] | None = None) -> None:
     trial = subcommands.add_parser(
         "try-rule", help="Dry-run one Enforce: rule against the repository; writes nothing"
     )
-    trial.add_argument("rule", help="e.g. 'forbid \"pymongo\" in pyproject.toml'")
+    trial.add_argument("rule", help="e.g. 'forbid dependency pymongo'")
     trial.add_argument("--line", help="A line someone might add; reports whether it is blocked")
     trial.add_argument("--path", help="File the line would go in (default: the rule's own path)")
     trial.add_argument("--root", type=Path, default=Path("."))

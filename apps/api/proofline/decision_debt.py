@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from .decision_code_refs import scan_code_refs
-from .decision_enforce import _files, parse_rule, rules_in_quote
+from .decision_enforce import parse_rule, rule_files, rules_in_quote
 from .models import Decision
 
 APPROVED = ("active", "accepted")
@@ -126,7 +126,7 @@ def build_debt_map(
             rule = parse_rule(text)
             if rule is None or rule.kind == "require_file":
                 continue
-            for matched in _files(root, rule.glob):
+            for matched in rule_files(root, rule):
                 covering[directory_of(matched.relative_to(root).as_posix(), depth)].add(
                     (decision.id, index)
                 )

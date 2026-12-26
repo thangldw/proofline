@@ -5,7 +5,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from .decision_enforce import EnforceError, _files, evaluate_rule, glob_regex, parse_rule
+from .decision_enforce import EnforceError, evaluate_rule, parse_rule, rule_files
+from .decision_structured import SAMPLE_MANIFESTS
 
 
 @dataclass(frozen=True)
@@ -42,15 +43,21 @@ def try_rule(root: Path, text: str, line: str | None = None, path: str | None = 
     blocked: bool | None = None
     if line is not None and path is None and not any(char in rule.glob for char in "*?"):
         path = rule.glob
-    if line is not None and path is not None and rule.kind == "forbid":
-        blocked = rule.pattern in line and bool(glob_regex(rule.glob).match(path))
-    return RuleTrial(rule.text, True, len(_files(root, rule.glob)), problems, path, line, blocked)
+    if line is not None and rule.kind.startswith("forbid"):
+        if path is not None:
+            blocked = rule.covers(path) and rule.forbidden_line(path, line)
+        elif rule.structured:  # the line shows which kind of file it belongs to
+            samples = SAMPLE_MANIFESTS if rule.kind == "forbid_dependency" else ("example.py",)
+            path = next((item for item in samples if rule.forbidden_line(item, line)), None)
+            blocked = path is not None
+    return RuleTrial(rule.text, True, len(rule_files(root, rule)), problems, path, line, blocked)
 
 
 def render_trial(trial: RuleTrial) -> str:
     if not trial.valid:
         return (
             "Rule is not valid. Use one of:\n"
+            "  forbid dependency NAME\n  forbid import MODULE [in path/glob.py]\n"
             '  forbid "text" in path/glob\n  require "text" in path/glob\n  require file path\n'
         )
     lines = [f"Rule is valid and covers {trial.files_covered} file(s) today."]
@@ -63,5 +70,6 @@ def render_trial(trial: RuleTrial) -> str:
         lines.append("Current code does not break it.")
     if trial.sample_blocked is not None:
         verdict = "BLOCKED" if trial.sample_blocked else "allowed"
-        lines.append(f"Adding {trial.sample_line!r} to {trial.sample_path}: {verdict}")
+        where = f" to {trial.sample_path}" if trial.sample_path else ""
+        lines.append(f"Adding {trial.sample_line!r}{where}: {verdict}")
     return "\n".join(lines) + "\n"
