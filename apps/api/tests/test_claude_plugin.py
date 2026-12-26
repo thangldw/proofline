@@ -106,3 +106,17 @@ def test_plugin_skill_copy_matches_the_shared_skill():
     assert names == files(bundled)
     for name in names:
         assert (shared / name).read_bytes() == (bundled / name).read_bytes(), name
+
+
+def test_directory_plugin_holds_only_files_the_claude_directory_accepts():
+    # Claude's directory takes hooks and scripts only from Verified organizations.
+    base = ROOT / "plugins/adrlock"
+    manifest = _json("plugins/adrlock/.claude-plugin/plugin.json")
+    assert manifest["name"] == "adrlock"
+    assert not {"hooks", "mcpServers"} & set(manifest)
+    files = [p for p in base.rglob("*") if p.is_file() and p.name != ".DS_Store"]
+    for path in files:
+        assert path.suffix in {".md", ".json", ".png"} or path.name == "LICENSE", path
+        assert path.name != "hooks.json" and not path.read_bytes().startswith(b"#!"), path
+    skills = sorted(p.parent.name for p in base.glob("skills/*/SKILL.md"))
+    assert skills == ["check-changes", "setup"]
