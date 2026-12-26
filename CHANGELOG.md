@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added `plugins/adrlock`, a skills-only plugin for Claude's directory, which accepts hooks and scripts only from Verified organizations. It uses the same `proofline` tool and offers a pre-push check instead of the edit hooks. The full plugin is unchanged.
 - Rewrote the README: shorter, with a picture of a refused edit and a table of rules.
 - Removed the release notes for 2.12.0 and 2.13.0 (this changelog covers them), and the 2.13.0 GitHub release and tag. A workflow pinned to `v2.13.0` must move to `v2.14.0` or to a commit SHA.
 - Fixed a test that wrote into the `.proofline` database of the checkout.

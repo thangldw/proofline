@@ -1,0 +1,20 @@
+{
+  "name": "adrlock",
+  "displayName": "ADRLock",
+  "version": "1.0.0",
+  "description": "Turn architecture decision records (ADRs) into rules, check code changes against them, and stop a git push that breaks one.",
+  "author": {
+    "name": "Thang Luu",
+    "url": "https://github.com/thangldw"
+  },
+  "homepage": "https://github.com/thangldw/proofline",
+  "repository": "https://github.com/thangldw/proofline",
+  "license": "Apache-2.0",
+  "keywords": [
+    "adr",
+    "architecture-decisions",
+    "engineering-decisions",
+    "code-review"
+  ],
+  "skills": "./skills/"
+}
