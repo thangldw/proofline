@@ -10,6 +10,7 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .adr_sections import find_adr_decision
 from .decision_enforce import ENFORCE_LINE
 from .decision_expiry import REVIEW_LINE
 from .decision_reviews import DecisionReviewError, refresh_decision_reviews
@@ -113,6 +114,8 @@ MEMORY_PATTERNS = {
     )
     for kind, marker in MEMORY_MARKERS.items()
 }
+# MADR's "Decision Drivers" section and "decision-makers:" field describe a decision.
+NOT_A_DECISION = re.compile(r"^(?:drivers?|makers?)\b\s*(?:$|:|<!--)", re.I)
 DECISION_PREFIX, DECISION_HEADING = MEMORY_PATTERNS["decision"]
 RATIONALE_PREFIX = re.compile(r"^(?:rationale|reason|because|lý do)\s*[:\-]\s*(.+)$", re.I)
 STATUS_PREFIX = re.compile(r"^(?:status|trạng thái)\s*[:\-]\s*(.+)$", re.I)
@@ -175,7 +178,7 @@ def chunk_markdown(content: str, max_chars: int = 1600) -> list[TextSpan]:
 def _match_memory_marker(value: str) -> tuple[str, re.Match[str]] | None:
     for kind, (prefix, heading) in MEMORY_PATTERNS.items():
         match = heading.match(value) or prefix.match(value)
-        if match:
+        if match and not (kind == "decision" and NOT_A_DECISION.match(match.group(1))):
             return kind, match
     return None
 
@@ -183,6 +186,7 @@ def _match_memory_marker(value: str) -> tuple[str, re.Match[str]] | None:
 def extract_memories(content: str) -> list[dict]:
     lines = content.splitlines(keepends=True)
     results: list[dict] = []
+    adr = find_adr_decision(content)
     cursor = 0
     index = 0
     while index < len(lines):
@@ -195,6 +199,25 @@ def extract_memories(content: str) -> list[dict]:
             continue
 
         kind, match = marker
+        if adr is not None and kind == "decision" and cursor == adr.start_offset:
+            results.append(
+                {
+                    "kind": kind,
+                    "title": adr.title,
+                    "statement": adr.statement,
+                    "rationale": adr.rationale,
+                    "status": adr.status,
+                    "quote": content[adr.start_offset : adr.end_offset],
+                    "start_offset": adr.start_offset,
+                    "end_offset": adr.end_offset,
+                    "start_line": line_number(content, adr.start_offset),
+                    "end_line": line_number(content, adr.end_offset - 1),
+                }
+            )
+            cursor += len(raw)
+            index += 1
+            continue
+
         statement = match.group(1).strip()
         title = statement or f"Recorded {kind}"
         start = cursor + len(raw) - len(raw.lstrip())

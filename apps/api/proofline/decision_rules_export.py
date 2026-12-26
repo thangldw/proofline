@@ -4,11 +4,9 @@ import json
 import re
 from dataclasses import dataclass
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
-from .decision_enforce import parse_rule, rules_in_quote
-from .models import Decision
+from .decision_enforce import governing_rules, parse_rule
 
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 _ALNUM = re.compile(r"[A-Za-z0-9_]")
@@ -50,20 +48,10 @@ def pcre_literal(text: str) -> str:
 
 
 def collect_rules(session: Session) -> tuple[list[ExportedRule], list[SkippedRule]]:
-    decisions = session.scalars(
-        select(Decision)
-        .options(selectinload(Decision.evidence))
-        .where(Decision.status.in_(("active", "accepted")))
-        .order_by(Decision.id)
-    ).all()
     exported: list[ExportedRule] = []
     skipped: list[SkippedRule] = []
-    for decision in decisions:
-        texts: list[str] = []
-        for evidence in decision.evidence:
-            if evidence.binding_state == "active":
-                texts.extend(rules_in_quote(evidence.quote))
-        for index, raw in enumerate(dict.fromkeys(texts), start=1):
+    for decision, texts in governing_rules(session):
+        for index, raw in enumerate(texts, start=1):
             rule = parse_rule(raw)
             if rule is None:
                 skipped.append(SkippedRule(decision.id, index, "rule_invalid"))

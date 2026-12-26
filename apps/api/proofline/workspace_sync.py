@@ -48,7 +48,9 @@ def validate_uri_root(value: str) -> str:
     return value
 
 
-def discover_documents(root: Path) -> list[Path]:
+def discover_files(root: Path) -> list[Path]:
+    """Every visible file under root, skipping hidden and vendored directories."""
+
     files: list[Path] = []
     for current, directories, names in os.walk(root, followlinks=False):
         directories[:] = sorted(
@@ -57,10 +59,13 @@ def discover_documents(root: Path) -> list[Path]:
             if not name.startswith(".") and name not in IGNORED_DIRECTORIES
         )
         for name in sorted(names):
-            candidate = Path(current) / name
-            if not name.startswith(".") and candidate.suffix.casefold() in SUPPORTED_SUFFIXES:
-                files.append(candidate)
+            if not name.startswith("."):
+                files.append(Path(current) / name)
     return files
+
+
+def discover_documents(root: Path) -> list[Path]:
+    return [path for path in discover_files(root) if path.suffix.casefold() in SUPPORTED_SUFFIXES]
 
 
 def sync_folder(
@@ -69,7 +74,10 @@ def sync_folder(
     *,
     uri_root: str | None = None,
     workspace_id: str = DEFAULT_WORKSPACE_ID,
+    documents: list[Path] | None = None,
 ) -> SyncSummary:
+    """Index every document under the folder, or only `documents` (files inside it)."""
+
     try:
         root = folder.resolve(strict=True)
     except (OSError, RuntimeError) as exc:
@@ -79,7 +87,7 @@ def sync_folder(
     if uri_root is not None:
         uri_root = validate_uri_root(uri_root)
     summary = SyncSummary()
-    for candidate in discover_documents(root):
+    for candidate in discover_documents(root) if documents is None else documents:
         prepared = _prepare_file(root, candidate, uri_root=uri_root)
         if not isinstance(prepared, PreparedFile):
             summary.failed.append(

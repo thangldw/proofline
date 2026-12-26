@@ -17,6 +17,8 @@ Proofline is a local-first engineering decision memory that binds decisions to i
 
 The plugin carries the decision skill and two hooks that make approved decisions binding for the agent: before an edit it shows the decisions attached to that file, and after an edit it blocks results that violate an `Enforce:` rule or suggests drafting a decision for a new dependency. The hooks stay silent unless the `proofline` CLI is installed (`pip install proofline-evidence`) and the project has a `.proofline/proofline.db`. See [MCP and agents](docs/mcp.md).
 
+Then run `/proofline:setup` in a repository. It reads your ADRs where they are, drafts rules, dry-runs them, and adds only the ones you accept. Everything stays on your machine. The setup skill and hooks are unreleased source changes until the next version.
+
 ### Five-minute path
 
 The PyPI distribution is `proofline-evidence`; the installed CLI and Python package are `proofline`.
@@ -68,6 +70,8 @@ Proofline là bộ nhớ quyết định kỹ thuật local-first, liên kết d
 
 Plugin mang theo skill về decision và hai hook biến decision đã duyệt thành ràng buộc với agent: trước khi sửa, hook hiện các decision gắn với file đó; sau khi sửa, hook chặn kết quả vi phạm luật `Enforce:`. Hook im lặng trừ khi đã cài CLI `proofline` (`pip install proofline-evidence`) và dự án có `.proofline/proofline.db`. Xem [MCP và agent](docs/mcp.md).
 
+Sau đó chạy `/proofline:setup` trong repository. Lệnh này đọc ADR ngay tại chỗ, soạn luật, chạy thử và chỉ thêm luật bạn đồng ý. Mọi thứ ở trên máy bạn. Skill setup và hook mới là thay đổi source chưa phát hành cho tới version tiếp theo.
+
 ### Luồng dưới năm phút
 
 PyPI distribution là `proofline-evidence`; CLI và Python package sau khi cài đặt là `proofline`.
@@ -118,6 +122,8 @@ Proofline は、decision を不変の source version と正確な citation span 
 ```
 
 Plugin は decision の skill と、承認済み decision を agent への拘束力にする 2 つの hook を含みます。編集前にそのファイルに紐づく decision を示し、編集後に `Enforce:` ルールに違反する結果をブロックします。`proofline` CLI (`pip install proofline-evidence`) がインストールされ、プロジェクトに `.proofline/proofline.db` がある場合のみ動作し、それ以外は沈黙します。[MCP と agent](docs/mcp.md) を参照してください。
+
+次に repository で `/proofline:setup` を実行します。ADR を元の場所で読み、ルールを下書きして試し、同意したものだけを追加します。すべて手元の machine で完結します。Setup skill と新しい hook は次の version まで未リリースの source 変更です。
 
 ### 五分以内の操作
 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import asdict, dataclass
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -49,6 +49,7 @@ _NOT_DEPENDENCIES = frozenset(
         "bin",
     }
 )
+MANIFESTS = frozenset({"pyproject.toml", "package.json", "Cargo.toml", "go.mod"})
 _INFRA = (
     (re.compile(r"(^|/)Dockerfile(\.[\w.-]+)?$"), "docker"),
     (re.compile(r"(^|/)docker-compose[\w.-]*\.ya?ml$"), "docker"),
@@ -180,3 +181,21 @@ def candidates_from_lines(path: str, added: list[str], *, whole_file: bool) -> l
     else:
         found.extend(Candidate(path, "dependency", name) for name in _manifest_names(path, added))
     return sorted(set(found), key=lambda c: (c.path, c.kind, c.name))
+
+
+def candidates_from_files(root: Path, files: list[Path]) -> list[Candidate]:
+    """Dependencies and infrastructure files that already exist in a repository."""
+
+    found: set[Candidate] = set()
+    for path in files:
+        relative = path.relative_to(root).as_posix()
+        found.update(candidates_from_lines(relative, [], whole_file=True))
+        if path.name in MANIFESTS or (
+            path.name.startswith("requirements") and path.suffix == ".txt"
+        ):
+            try:
+                lines = path.read_text(encoding="utf-8").splitlines()
+            except (OSError, UnicodeError):
+                continue
+            found.update(candidates_from_lines(relative, lines, whole_file=False))
+    return sorted(found, key=lambda c: (c.path, c.kind, c.name))
