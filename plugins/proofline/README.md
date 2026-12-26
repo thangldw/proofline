@@ -1,6 +1,6 @@
 # Proofline for Claude Code
 
-Evidence-first decision memory for coding agents. Approved decisions are shown before an edit, and their `Enforce:` rules are checked after it. A new dependency or infrastructure file with no decision behind it gets a draft-ADR suggestion.
+Evidence-first decision memory for coding agents. Approved decisions are shown before an edit, and an edit that breaks one of their `Enforce:` rules is refused or reported. A new dependency or infrastructure file with no decision behind it gets a draft-ADR suggestion.
 
 ## What it does and what data it sends
 
@@ -11,8 +11,15 @@ Evidence-first decision memory for coding agents. Approved decisions are shown b
 
 ## Install
 
+Install the CLI in a terminal:
+
 ```bash
 pipx install proofline-evidence
+```
+
+Then add the plugin in Claude Code:
+
+```text
 /plugin marketplace add thangldw/proofline
 /plugin install proofline@proofline
 ```
