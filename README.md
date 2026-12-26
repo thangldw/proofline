@@ -43,7 +43,7 @@ Setup reads your ADRs where they are, drafts a few rules and tests them. It adds
 | Claude Code | Setup in chat, and edits refused before they are written |
 | Codex | The same plugin: `codex plugin marketplace add thangldw/proofline`, `codex plugin add proofline@proofline`, then trust it with `/hooks` |
 | ChatGPT | [Skills only](https://chatgpt.com/plugins/plugins_6a6efdf2ccbc81919ebb4cb01805ebaa): it can explain and check decisions, but cannot block edits |
-| Any other editor | A check before every `git push`: `proofline hook install --stage pre-push` (in the next release, after 2.12.0) |
+| Any other editor | A check before every `git push`: `proofline hook install --stage pre-push` |
 | Pull requests | The [PR gate](docs/pr-gate.md) for GitHub |
 
 The PyPI distribution is `proofline-evidence`; the installed CLI and Python package are `proofline`.
@@ -101,7 +101,7 @@ There is also a local web page (`proofline serve`), a [read-only MCP server](doc
 
 - **Use:** [Getting started](docs/getting-started.md) · [Agents and MCP](docs/mcp.md) · [PR gate](docs/pr-gate.md) · [CLI](docs/cli-reference.md) · [API](docs/api-reference.md) · [Operations](docs/operations.md)
 - **Understand:** [Architecture](docs/architecture.md) · [Decision lifecycle](docs/decision-lifecycle.md) · [Evidence packages](docs/evidence-packages.md) · [Roadmap](docs/roadmap.md)
-- **Project:** [v2.12.0 release notes](docs/releases/v2.12.0.md) · [Changelog](CHANGELOG.md) · [OpenAI plugin record](docs/submission/openai-plugin.md) · [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md) · [Security](SECURITY.md) · [Privacy](PRIVACY.md) · [Terms](TERMS.md)
+- **Project:** [v2.13.0 release notes](docs/releases/v2.13.0.md) · [Changelog](CHANGELOG.md) · [OpenAI plugin record](docs/submission/openai-plugin.md) · [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md) · [Security](SECURITY.md) · [Privacy](PRIVACY.md) · [Terms](TERMS.md)
 
 Licensed under the [Apache License 2.0](LICENSE).
 
@@ -140,7 +140,7 @@ Bước setup đọc ADR ngay tại chỗ, soạn vài luật rồi chạy thử
 | Claude Code | Setup trong chat, và từ chối lần sửa trước khi ghi |
 | Codex | Cùng plugin đó: `codex plugin marketplace add thangldw/proofline`, `codex plugin add proofline@proofline`, rồi tin cậy bằng `/hooks` |
 | ChatGPT | [Chỉ có skill](https://chatgpt.com/plugins/plugins_6a6efdf2ccbc81919ebb4cb01805ebaa): giải thích và kiểm tra được quyết định, nhưng không chặn được lần sửa |
-| Trình soạn thảo khác | Kiểm tra trước mỗi lần `git push`: `proofline hook install --stage pre-push` (có từ bản sau 2.12.0) |
+| Trình soạn thảo khác | Kiểm tra trước mỗi lần `git push`: `proofline hook install --stage pre-push` |
 | Pull request | [PR gate](docs/pr-gate.md) cho GitHub |
 
 Trên PyPI, gói có tên `proofline-evidence`; lệnh và Python package sau khi cài là `proofline`.
@@ -198,7 +198,7 @@ Ngoài ra còn có trang web local (`proofline serve`), [MCP server chỉ đọc
 
 - **Sử dụng:** [Bắt đầu](docs/getting-started.md) · [Agent và MCP](docs/mcp.md) · [PR gate](docs/pr-gate.md) · [CLI](docs/cli-reference.md) · [API](docs/api-reference.md) · [Vận hành](docs/operations.md)
 - **Tìm hiểu:** [Kiến trúc](docs/architecture.md) · [Vòng đời quyết định](docs/decision-lifecycle.md) · [Evidence package](docs/evidence-packages.md) · [Lộ trình](docs/roadmap.md)
-- **Dự án:** [Ghi chú phát hành v2.12.0](docs/releases/v2.12.0.md) · [Changelog](CHANGELOG.md) · [Hồ sơ plugin OpenAI](docs/submission/openai-plugin.md) · [Đóng góp](CONTRIBUTING.md) · [Hỗ trợ](SUPPORT.md) · [Bảo mật](SECURITY.md) · [Quyền riêng tư](PRIVACY.md) · [Điều khoản](TERMS.md)
+- **Dự án:** [Ghi chú phát hành v2.13.0](docs/releases/v2.13.0.md) · [Changelog](CHANGELOG.md) · [Hồ sơ plugin OpenAI](docs/submission/openai-plugin.md) · [Đóng góp](CONTRIBUTING.md) · [Hỗ trợ](SUPPORT.md) · [Bảo mật](SECURITY.md) · [Quyền riêng tư](PRIVACY.md) · [Điều khoản](TERMS.md)
 
 Phát hành theo [Apache License 2.0](LICENSE).
 
@@ -237,7 +237,7 @@ Setup は ADR を元の場所で読み、いくつかのルールを下書きし
 | Claude Code | チャットでの setup と、書き込み前の編集拒否 |
 | Codex | 同じ plugin。`codex plugin marketplace add thangldw/proofline`、`codex plugin add proofline@proofline` の後、`/hooks` で信頼します |
 | ChatGPT | [Skill のみ](https://chatgpt.com/plugins/plugins_6a6efdf2ccbc81919ebb4cb01805ebaa)。決定の説明と確認はできますが、編集は止められません |
-| その他のエディター | `git push` のたびに検査: `proofline hook install --stage pre-push` (2.12.0 の次の release から) |
+| その他のエディター | `git push` のたびに検査: `proofline hook install --stage pre-push` |
 | Pull request | GitHub 用の [PR gate](docs/pr-gate.md) |
 
 PyPI での名前は `proofline-evidence`、インストールされるコマンドと Python package の名前は `proofline` です。
@@ -295,6 +295,6 @@ uvx --from proofline-evidence proofline demo stale-decision
 
 - **使う:** [はじめに](docs/getting-started.md) · [Agent と MCP](docs/mcp.md) · [PR gate](docs/pr-gate.md) · [CLI](docs/cli-reference.md) · [API](docs/api-reference.md) · [運用](docs/operations.md)
 - **理解する:** [アーキテクチャ](docs/architecture.md) · [決定のライフサイクル](docs/decision-lifecycle.md) · [Evidence package](docs/evidence-packages.md) · [ロードマップ](docs/roadmap.md)
-- **プロジェクト:** [v2.12.0 リリースノート](docs/releases/v2.12.0.md) · [Changelog](CHANGELOG.md) · [OpenAI plugin の記録](docs/submission/openai-plugin.md) · [Contributing](CONTRIBUTING.md) · [サポート](SUPPORT.md) · [セキュリティ](SECURITY.md) · [プライバシー](PRIVACY.md) · [利用規約](TERMS.md)
+- **プロジェクト:** [v2.13.0 リリースノート](docs/releases/v2.13.0.md) · [Changelog](CHANGELOG.md) · [OpenAI plugin の記録](docs/submission/openai-plugin.md) · [Contributing](CONTRIBUTING.md) · [サポート](SUPPORT.md) · [セキュリティ](SECURITY.md) · [プライバシー](PRIVACY.md) · [利用規約](TERMS.md)
 
 [Apache License 2.0](LICENSE) で公開しています。
