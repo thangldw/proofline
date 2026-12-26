@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [2.12.0] - 2026-12-26
+
 - Added the `setup` skill and `proofline setup`: index a repository's ADRs in place, list decisions and rules, and agree on rules in chat. `proofline try-rule` dry-runs a rule without writing anything.
 - Standard ADRs (Nygard, MADR) are read directly by `sync`, with the citation on the original file. Before, their decision was stored as an empty approved "Recorded decision" or "Outcome", even for a rejected ADR. Documents already indexed keep their old reading until they change.
 - Behaviour change: an `Enforce:` rule applies only while the current version of its document states it. Before, the rule of a superseded or edited ADR kept blocking. A rule is also off when its ADR is missing from the checkout, and is reported once instead of once per version.
