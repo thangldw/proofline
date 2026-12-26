@@ -1,20 +1,20 @@
 # OpenAI plugin submission record
 
-Observation date: 2026-12-26
+Observation date: 2026-12-27
 
 ## English
 
 ### Repository facts
 
 - OpenAI plugin ID: `plugins_6a6efdf2ccbc81919ebb4cb01805ebaa`
-- Repository/plugin manifest version: `2.14.0`
+- Repository/plugin manifest version: `2.15.0`
 - Directory URL: `https://chatgpt.com/plugins/plugins_6a6efdf2ccbc81919ebb4cb01805ebaa`
 - Bundle type: skills-only, local, no authentication, no hosted MCP endpoint.
-- Published v2.14.0 ZIP SHA-256: `31fe2f6b318da7e72f8102f19125768ccdcbb3bff552c2bd3bcb8236aafa992b`.
+- Published v2.15.0 ZIP SHA-256: `09538aab1f833919ca8ea320a00641267aae6af4c285f41f8c215dcab0613340`.
 
 ### External state
 
-On 2026-12-26 version 2.14.0 was submitted, approved and published, replacing 2.11.0. The ZIP holds `.codex-plugin`, `assets/plugin-icon.png` and `skills` from tag `v2.14.0`. The ChatGPT page at the stable URL showed version 2.14.0 with two skills on the same day. Treat approval and publication as external state, not a repository guarantee.
+On 2026-12-27 version 2.15.0 was submitted, approved and published, replacing 2.14.0. The ZIP holds `.codex-plugin`, `assets/plugin-icon.png` and `skills` from tag `v2.15.0`. The ChatGPT page at the stable URL showed version 2.15.0 with three skills on the same day. Treat approval and publication as external state, not a repository guarantee.
 
 ### Reviewer workflow
 
@@ -37,14 +37,14 @@ Proofline reviews evidence-backed engineering decisions, preserves exact cited s
 ### Repository fact
 
 - OpenAI plugin ID: `plugins_6a6efdf2ccbc81919ebb4cb01805ebaa`
-- Version repository/plugin manifest: `2.14.0`
+- Version repository/plugin manifest: `2.15.0`
 - Directory URL: `https://chatgpt.com/plugins/plugins_6a6efdf2ccbc81919ebb4cb01805ebaa`
 - Loại bundle: skills-only, local, không authentication, không hosted MCP endpoint.
-- SHA-256 của ZIP v2.14.0 đã publish: `31fe2f6b318da7e72f8102f19125768ccdcbb3bff552c2bd3bcb8236aafa992b`.
+- SHA-256 của ZIP v2.15.0 đã publish: `09538aab1f833919ca8ea320a00641267aae6af4c285f41f8c215dcab0613340`.
 
 ### External state
 
-Ngày 2026-12-26, version 2.14.0 được gửi, duyệt và publish, thay 2.11.0. ZIP gồm `.codex-plugin`, `assets/plugin-icon.png` và `skills` lấy từ tag `v2.14.0`. Cùng ngày, trang ChatGPT tại stable URL hiện version 2.14.0 với hai skill. Xem approval và publication là external state, không phải bảo đảm của repository.
+Ngày 2026-12-27, version 2.15.0 được gửi, duyệt và publish, thay 2.14.0. ZIP gồm `.codex-plugin`, `assets/plugin-icon.png` và `skills` lấy từ tag `v2.15.0`. Cùng ngày, trang ChatGPT tại stable URL hiện version 2.15.0 với ba skill. Xem approval và publication là external state, không phải bảo đảm của repository.
 
 ### Reviewer workflow
 
@@ -67,14 +67,14 @@ Proofline review engineering decision có evidence, giữ exact cited span, veri
 ### Repository fact
 
 - OpenAI plugin ID：`plugins_6a6efdf2ccbc81919ebb4cb01805ebaa`
-- Repository/plugin manifest version：`2.14.0`
+- Repository/plugin manifest version：`2.15.0`
 - Directory URL：`https://chatgpt.com/plugins/plugins_6a6efdf2ccbc81919ebb4cb01805ebaa`
 - Bundle type：skills-only、local、authentication なし、hosted MCP endpoint なし。
-- Published v2.14.0 ZIP SHA-256：`31fe2f6b318da7e72f8102f19125768ccdcbb3bff552c2bd3bcb8236aafa992b`。
+- Published v2.15.0 ZIP SHA-256：`09538aab1f833919ca8ea320a00641267aae6af4c285f41f8c215dcab0613340`。
 
 ### External state
 
-2026-12-26 に version 2.14.0 を提出し、承認後に 2.11.0 と置き換えて公開しました。ZIP は tag `v2.14.0` の `.codex-plugin`、`assets/plugin-icon.png`、`skills` を含みます。同日、stable URL の ChatGPT page は version 2.14.0 と 2 つの skill を表示しました。Approval と publication は external state であり、repository の保証ではありません。
+2026-12-27 に version 2.15.0 を提出し、承認後に 2.14.0 と置き換えて公開しました。ZIP は tag `v2.15.0` の `.codex-plugin`、`assets/plugin-icon.png`、`skills` を含みます。同日、stable URL の ChatGPT page は version 2.15.0 と 3 つの skill を表示しました。Approval と publication は external state であり、repository の保証ではありません。
 
 ### Reviewer workflow
 
