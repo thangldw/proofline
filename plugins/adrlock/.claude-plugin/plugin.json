@@ -10,6 +10,10 @@
   "homepage": "https://github.com/thangldw/proofline",
   "repository": "https://github.com/thangldw/proofline",
   "license": "Apache-2.0",
+  "privacyPolicyUrl": "https://github.com/thangldw/proofline/blob/main/PRIVACY.md",
+  "termsOfServiceUrl": "https://github.com/thangldw/proofline/blob/main/TERMS.md",
+  "supportUrl": "https://github.com/thangldw/proofline/issues",
+  "documentationUrl": "https://github.com/thangldw/proofline/blob/main/plugins/adrlock/README.md",
   "keywords": [
     "adr",
     "architecture-decisions",
