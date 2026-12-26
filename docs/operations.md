@@ -41,7 +41,7 @@ On CPython 3.12 for Windows, owner-only descriptor modes are unavailable and key
 
 ### Desktop artifact qualification
 
-There is no hosted desktop artifact workflow (removed on 2026-12-18). `make desktop-build` builds the
+There is no hosted desktop artifact workflow. `make desktop-build` builds the
 desktop app locally; such builds are experimental (ad-hoc signed on macOS, unsigned on Windows), are not
 attached to a GitHub Release, and are not distribution evidence. There is no signed desktop distribution claim.
 
@@ -90,7 +90,7 @@ Trên CPython 3.12 for Windows, owner-only descriptor mode không có và key ge
 
 ### Qualification desktop artifact
 
-Không còn workflow desktop artifact (đã gỡ ngày 2026-12-18). `make desktop-build` build app desktop ở máy;
+Không có workflow desktop artifact. `make desktop-build` build app desktop ở máy;
 bản build này là experimental (macOS ad-hoc signed, Windows unsigned), không gắn vào GitHub Release và không
 phải distribution evidence. Không có claim nào về bản desktop đã ký.
 
@@ -139,7 +139,7 @@ CPython 3.12 for Windows では owner-only descriptor mode がなく、key gener
 
 ### Desktop artifact qualification
 
-Desktop artifact の workflow はありません（2026-12-18 に削除）。`make desktop-build` で desktop app をローカルに
+Desktop artifact の workflow はありません。`make desktop-build` で desktop app をローカルに
 build します。これは experimental（macOS は ad-hoc signed、Windows は unsigned）で、GitHub Release には添付せず、
 distribution evidence ではありません。署名済み desktop 配布の claim はありません。
 

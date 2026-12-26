@@ -25,7 +25,7 @@ Plugin submission is a separate external workflow. Rebuild and inspect the skill
 
 ### Current release
 
-Observed 2026-12-26: PyPI and GitHub Releases report 2.14.0 (wheel SHA-256 `9dc514897a196c6e98c042062add4516ae9d77466e11742893ea9a81b1cd778d`, sdist `a9e3dd0f604cd44d6d885c4a6f35c82e0991e60c2ffa15c42c5e4d22bc9017c5`, tag `v2.14.0` at `86ac40a`). The OpenAI plugin portal reported 2.11.0 as published on 2026-11-22; no submission of a later version is recorded. The Claude plugin is distributed through the GitHub marketplace. GitHub Releases start at 2.13.0; older versions stay on PyPI.
+Observed 2026-12-26: PyPI and GitHub Releases report 2.14.0 (wheel SHA-256 `9dc514897a196c6e98c042062add4516ae9d77466e11742893ea9a81b1cd778d`, sdist `a9e3dd0f604cd44d6d885c4a6f35c82e0991e60c2ffa15c42c5e4d22bc9017c5`, tag `v2.14.0` at `86ac40a`). The OpenAI plugin portal reported 2.11.0 as published on 2026-11-22; no submission of a later version is recorded. The Claude plugin is distributed through the GitHub marketplace. GitHub keeps only the latest release; older versions stay on PyPI.
 
 ## Tiếng Việt
 
@@ -52,7 +52,7 @@ Plugin submission là external workflow riêng. Rebuild và inspect skills-only 
 
 ### Release hiện tại
 
-Quan sát 2026-12-26: PyPI và GitHub Releases báo 2.14.0 (SHA-256 wheel `9dc514897a196c6e98c042062add4516ae9d77466e11742893ea9a81b1cd778d`, sdist `a9e3dd0f604cd44d6d885c4a6f35c82e0991e60c2ffa15c42c5e4d22bc9017c5`, tag `v2.14.0` tại `86ac40a`). Portal plugin OpenAI báo 2.11.0 đã publish ngày 2026-11-22; chưa ghi nhận việc gửi version nào mới hơn. Claude plugin phân phối qua GitHub marketplace. GitHub Releases bắt đầu từ 2.13.0; các version cũ hơn vẫn ở trên PyPI.
+Quan sát 2026-12-26: PyPI và GitHub Releases báo 2.14.0 (SHA-256 wheel `9dc514897a196c6e98c042062add4516ae9d77466e11742893ea9a81b1cd778d`, sdist `a9e3dd0f604cd44d6d885c4a6f35c82e0991e60c2ffa15c42c5e4d22bc9017c5`, tag `v2.14.0` tại `86ac40a`). Portal plugin OpenAI báo 2.11.0 đã publish ngày 2026-11-22; chưa ghi nhận việc gửi version nào mới hơn. Claude plugin phân phối qua GitHub marketplace. GitHub chỉ giữ release mới nhất; các version cũ vẫn ở trên PyPI.
 
 ## 日本語
 
@@ -79,4 +79,4 @@ Plugin submission は別の external workflow です。Skills-only bundle を再
 
 ### Current release
 
-2026-12-26 の観測: PyPI と GitHub Releases は 2.14.0 を報告しています (wheel SHA-256 `9dc514897a196c6e98c042062add4516ae9d77466e11742893ea9a81b1cd778d`、sdist `a9e3dd0f604cd44d6d885c4a6f35c82e0991e60c2ffa15c42c5e4d22bc9017c5`、tag `v2.14.0` は `86ac40a`)。OpenAI plugin portal は 2026-11-22 に 2.11.0 を published と報告しました。それより新しい version の提出は記録されていません。Claude plugin は GitHub marketplace で配布します。GitHub Releases は 2.13.0 以降で、それより前の version は PyPI にあります。
+2026-12-26 の観測: PyPI と GitHub Releases は 2.14.0 を報告しています (wheel SHA-256 `9dc514897a196c6e98c042062add4516ae9d77466e11742893ea9a81b1cd778d`、sdist `a9e3dd0f604cd44d6d885c4a6f35c82e0991e60c2ffa15c42c5e4d22bc9017c5`、tag `v2.14.0` は `86ac40a`)。OpenAI plugin portal は 2026-11-22 に 2.11.0 を published と報告しました。それより新しい version の提出は記録されていません。Claude plugin は GitHub marketplace で配布します。GitHub には最新の release だけを残し、以前の version は PyPI にあります。
