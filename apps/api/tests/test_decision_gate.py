@@ -1,5 +1,8 @@
 import json
+import os
+import sqlite3
 import subprocess
+import sys
 
 import proofline.cli as cli_module
 import pytest
@@ -141,3 +144,35 @@ def test_resolve_base_prefers_upstream_then_origin_head(tmp_path):
     _git(clone, "push", "-q", "origin", "local")
     _git(clone, "branch", "-q", "--set-upstream-to", "origin/local")
     assert resolve_base(clone) == _git(clone, "rev-parse", "origin/local")
+
+
+def test_refresh_reads_adrs_only_and_a_reworded_adr_does_not_block(tmp_path):
+    """The real pre-push path, in a process of its own so the database is the repository's."""
+
+    root = _repo(tmp_path / "repo")
+    adr = root / "docs" / "decisions" / "0007-postgres.md"
+    adr.parent.mkdir(parents=True)
+    text = "# 7. Use PostgreSQL\n\n## Status\n\nAccepted\n\n## Decision\n\nStore data in {}.\n"
+    adr.write_text(text.format("PostgreSQL"))
+    (root / "notes.md").write_text("Decision: maybe use Redis some day.\n")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("PROOFLINE_")}
+
+    def gate(*extra):
+        return subprocess.run(
+            [sys.executable, "-m", "proofline.runtime", "gate", *extra],
+            cwd=root,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+
+    assert gate("--refresh").returncode == 0
+    with sqlite3.connect(root / ".proofline" / "proofline.db") as database:
+        titles = [row[0] for row in database.execute("select title from decisions")]
+    assert titles == ["Use PostgreSQL"]
+    adr.write_text(text.format("PostgreSQL 17"))
+    reworded = gate("--refresh")
+    assert reworded.returncode == 0, reworded.stdout
+    assert "1 non-blocking" in reworded.stdout
+    adr.write_text(text.format("PostgreSQL 17") + '\nEnforce: forbid "flask" in requirements.txt\n')
+    assert "enforcement: failed" in gate("--refresh").stdout

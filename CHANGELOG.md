@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Added `proofline gate`, one local command that runs `check-decisions`, `check-enforcement` and `find-undocumented` (against `--base`, else the branch upstream, else `origin/HEAD`) and reports all three. It exits 1 on blocking stale citations or `Enforce:` findings, 2 when a check cannot run; undocumented additions only warn unless `--fail-on-undocumented`. Uses `<root>/proofline.toml` as the policy when present.
-- `proofline hook install --stage pre-push` writes a pre-push hook that runs `sync` and then `gate`, so the checks can run before every push without CI. It is managed separately from the pre-commit hook, and an existing hook Proofline did not write is still refused (with a hint) unless `--force`.
+- Added `proofline gate`, one local command that runs `check-decisions`, `check-enforcement` and `find-undocumented` (against `--base`, else the branch upstream, else `origin/HEAD`) and reports all three. It exits 1 on blocking stale citations or `Enforce:` findings, 2 when a check cannot run; undocumented additions only warn unless `--fail-on-undocumented`. Uses `<root>/proofline.toml` as the policy when present. An ADR reworded in place, still approved under the same title, is reported but does not block.
+- `proofline hook install --stage pre-push` writes a pre-push hook that runs `gate --refresh`: it re-reads ADRs and changed indexed files, then runs the checks, before every push and without CI. It is refused when `core.hooksPath` points outside the repository. It is managed separately from the pre-commit hook, and an existing hook Proofline did not write is still refused (with a hint) unless `--force`.
 - Rewrote the README around the main use: refusing an edit that breaks an agreed decision. Every command in it was run.
 - Removed the release notes before 2.12.0 and the finished plan and design documents. This changelog keeps the summary of each version, and git history keeps the files.
 - GitHub keeps only the latest release and its tag. Older versions stay on PyPI. A workflow pinned to an older tag of this action must move to `v2.12.0` or to a commit SHA.

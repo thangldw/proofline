@@ -283,6 +283,12 @@ def _cmd_gate(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None
         _decision_check_failed(exc.code)
     base = args.base if args.base else resolve_base(args.root)
     with SessionLocal() as session:
+        if args.refresh:
+            try:
+                initialize_database()
+                refresh_decisions(session, args.root)
+            except (WorkspaceSyncError, OSError, SQLAlchemyError):
+                _decision_check_failed("refresh_failed")
         result = run_gate(
             session,
             args.root,
@@ -348,6 +354,10 @@ def _gate_lines(result: GateResult) -> list[str]:
         lines.extend(
             f"  {item.locator} changed after this decision was approved."
             for item in result.blocking
+        )
+        lines.append(
+            "  Restore the cited text, or list the reviews with `proofline rebind` and accept "
+            'one with `proofline rebind ID --apply --reason "..."`.'
         )
     else:
         lines.append(f"decisions: passed ({len(result.decisions)} non-blocking findings)")
@@ -1158,7 +1168,15 @@ def _cmd_hook(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None
         if exc.code == "hook_exists":
             print(
                 f"A {args.stage} hook Proofline did not write already exists; it was left as is. "
-                "Add `proofline gate || exit 1` to it, or rerun with --force to replace it.",
+                "Add `proofline gate --refresh || exit 1` to it, or rerun with --force to "
+                "replace it.",
+                file=sys.stderr,
+            )
+        if exc.code == "hooks_path_shared":
+            print(
+                "core.hooksPath points outside this repository, so the hook would run in every "
+                "repository that uses it. Add `proofline gate --refresh || exit 1` to your own "
+                "hook instead.",
                 file=sys.stderr,
             )
         _decision_check_failed(exc.code)
@@ -2054,7 +2072,7 @@ def main(argv: list[str] | None = None) -> None:
         "--stage",
         choices=STAGES,
         default="pre-commit",
-        help="pre-push runs `sync` then `gate` before every push",
+        help="pre-push runs `gate --refresh` before every push",
     )
     hook_install.add_argument(
         "--with-decisions",
@@ -2075,6 +2093,11 @@ def main(argv: list[str] | None = None) -> None:
         help="Git ref for find-undocumented (default: upstream, then origin/HEAD; else skipped)",
     )
     gate.add_argument("--policy", type=Path, help="Default: <root>/proofline.toml when present")
+    gate.add_argument(
+        "--refresh",
+        action="store_true",
+        help="First re-read ADRs and changed indexed files into the local database",
+    )
     gate.add_argument("--ignore", action="append", default=[], metavar="NAME")
     gate.add_argument("--fail-on-undocumented", action="store_true")
     gate.add_argument("--format", choices=("text", "json"), default="text")

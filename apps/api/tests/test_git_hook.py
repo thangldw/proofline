@@ -95,7 +95,7 @@ def test_pre_push_hook_runs_sync_then_gate_and_is_managed_separately(tmp_path):
     assert result.path.name == "pre-push" and os.access(result.path, os.X_OK)
     text = result.path.read_text()
     assert PRE_PUSH_MARKER in text and HOOK_MARKER not in text
-    assert text.index("proofline sync") < text.index("proofline gate --root")
+    assert "proofline gate --refresh --root" in text and "proofline sync" not in text
     stub = tmp_path / "bin"
     stub.mkdir()
     (stub / "proofline").write_text('#!/bin/sh\necho "$1" >> "$0.log"\n[ "$1" != gate ]\n')
@@ -103,7 +103,7 @@ def test_pre_push_hook_runs_sync_then_gate_and_is_managed_separately(tmp_path):
     env = {**os.environ, "PATH": f"{stub}:/usr/bin:/bin"}
     ran = subprocess.run([str(result.path)], cwd=repo, env=env, capture_output=True, text=True)
     assert ran.returncode == 1
-    assert (stub / "proofline.log").read_text().split() == ["sync", "gate"]
+    assert (stub / "proofline.log").read_text().split() == ["gate"]
     assert uninstall_hook(repo, "pre-push").action == "removed"
     assert pre_commit.exists() and not result.path.exists()
 
@@ -119,7 +119,7 @@ def test_pre_push_refuses_a_foreign_hook_and_the_pre_commit_marker(tmp_path, cap
         main(["hook", "install", "--stage", "pre-push", "--repo", str(repo)])
     assert caught.value.code == 2
     err = capsys.readouterr().err
-    assert "proofline gate || exit 1" in err and "--force" in err
+    assert "proofline gate --refresh || exit 1" in err and "--force" in err
     assert "echo mine" in path.read_text()
     with pytest.raises(SystemExit) as invalid:
         main(["hook", "install", "--stage", "pre-push", "--with-decisions", "--repo", str(repo)])
@@ -129,3 +129,25 @@ def test_pre_push_refuses_a_foreign_hook_and_the_pre_commit_marker(tmp_path, cap
     capsys.readouterr()
     main(["hook", "uninstall", "--stage", "pre-push", "--repo", str(repo)])
     assert json.loads(capsys.readouterr().out)["action"] == "removed"
+
+
+def test_pre_push_refuses_a_hooks_directory_shared_between_repositories(tmp_path, capsys):
+    (tmp_path / "r").mkdir()
+    repo = _repo(tmp_path / "r")
+    shared = tmp_path / "shared"
+    subprocess.run(["git", "-C", str(repo), "config", "core.hooksPath", str(shared)], check=True)
+    with pytest.raises(SystemExit) as caught:
+        main(["hook", "install", "--stage", "pre-push", "--repo", str(repo)])
+    assert caught.value.code == 2
+    assert "every repository" in capsys.readouterr().err
+    assert not shared.exists()
+
+
+def test_pre_push_installs_from_a_linked_worktree(tmp_path):
+    (tmp_path / "r").mkdir()
+    repo = _repo(tmp_path / "r")
+    identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
+    git = ["git", "-C", str(repo), *identity]
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "x"], check=True)
+    subprocess.run([*git, "worktree", "add", "-q", str(tmp_path / "w")], check=True)
+    assert install_hook(tmp_path / "w", stage="pre-push").action == "installed"

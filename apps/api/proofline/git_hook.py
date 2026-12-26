@@ -33,8 +33,8 @@ if ! command -v proofline >/dev/null 2>&1; then
   exit 0
 fi
 top=$(git rev-parse --show-toplevel) || exit 1
-proofline sync "$top" --format json >/dev/null || exit 1
-proofline gate --root "$top" || exit 1
+cd "$top" || exit 1
+proofline gate --refresh --root "$top" || exit 1
 """
 
 
@@ -79,6 +79,21 @@ def hook_path(repo: Path, stage: str = "pre-commit") -> Path:
     return path if path.is_absolute() else repo / path
 
 
+def _shared_between_repositories(repo: Path, path: Path) -> bool:
+    """True when `core.hooksPath` points outside this repository, e.g. a machine-wide directory."""
+
+    completed = subprocess.run(
+        ["git", "-C", str(repo), "rev-parse", "--show-toplevel", "--git-common-dir"],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=15,
+    )
+    homes = [(repo / line).resolve() for line in completed.stdout.splitlines() if line]
+    target = path.parent.resolve()
+    return not any(target.is_relative_to(home) for home in homes)
+
+
 def _ours(path: Path, stage: str) -> bool:
     try:
         return _marker(stage) in path.read_text(encoding="utf-8")
@@ -90,6 +105,8 @@ def install_hook(
     repo: Path, *, with_decisions: bool = False, force: bool = False, stage: str = "pre-commit"
 ) -> HookResult:
     path = hook_path(repo, stage)
+    if stage == "pre-push" and _shared_between_repositories(repo, path):
+        raise HookError("hooks_path_shared")
     if path.exists() and not _ours(path, stage) and not force:
         raise HookError("hook_exists")
     path.parent.mkdir(parents=True, exist_ok=True)
