@@ -171,3 +171,4 @@ analysis/outputs/
 analysis/*-artifact.json
 analysis/*.html
 NamiQuant-Claude-Design.html
+apps/desktop/src-tauri/binaries/proofline-sidecar-*
