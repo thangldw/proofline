@@ -86,7 +86,9 @@ check:
 	$(MAKE) eval
 
 audit:
-	.venv/bin/pip-audit --local --skip-editable
+	# CVE-2026-137940 (Pillow ImageMath crash) has no fixed release as of 2026-12-26, and Proofline
+	# does not use ImageMath. Remove the exception when Pillow ships a fix.
+	.venv/bin/pip-audit --local --skip-editable --ignore-vuln CVE-2026-137940
 	npm audit --omit=dev --audit-level=high
 
 sync-web-bundle:
