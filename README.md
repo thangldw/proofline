@@ -91,7 +91,7 @@ To see it on sample data without installing, use [uv](https://docs.astral.sh/uv/
 
 - **Use:** [Getting started](docs/getting-started.md) · [Agents and MCP](docs/mcp.md) · [PR gate](docs/pr-gate.md) · [CLI](docs/cli-reference.md) · [API](docs/api-reference.md) · [Operations](docs/operations.md)
 - **Understand:** [Architecture](docs/architecture.md) · [Decision lifecycle](docs/decision-lifecycle.md) · [Evidence packages](docs/evidence-packages.md) · [Roadmap](docs/roadmap.md)
-- **Project:** [v2.14.0 release notes](docs/releases/v2.14.0.md) · [Changelog](CHANGELOG.md) · [OpenAI plugin record](docs/submission/openai-plugin.md) · [Claude plugin record](docs/submission/claude-plugin.md) · [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md) · [Security](SECURITY.md) · [Privacy](PRIVACY.md) · [Terms](TERMS.md)
+- **Project:** [v2.15.0 release notes](docs/releases/v2.15.0.md) · [Changelog](CHANGELOG.md) · [OpenAI plugin record](docs/submission/openai-plugin.md) · [Claude plugin record](docs/submission/claude-plugin.md) · [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md) · [Security](SECURITY.md) · [Privacy](PRIVACY.md) · [Terms](TERMS.md)
 
 The PyPI distribution is `proofline-evidence`; the installed CLI and Python package are `proofline`. Licensed under the [Apache License 2.0](LICENSE).
 
@@ -176,7 +176,7 @@ Muốn xem trên dữ liệu mẫu mà không cần cài, dùng [uv](https://doc
 
 - **Sử dụng:** [Bắt đầu](docs/getting-started.md) · [Agent và MCP](docs/mcp.md) · [PR gate](docs/pr-gate.md) · [CLI](docs/cli-reference.md) · [API](docs/api-reference.md) · [Vận hành](docs/operations.md)
 - **Tìm hiểu:** [Kiến trúc](docs/architecture.md) · [Vòng đời quyết định](docs/decision-lifecycle.md) · [Evidence package](docs/evidence-packages.md) · [Lộ trình](docs/roadmap.md)
-- **Dự án:** [Ghi chú phát hành v2.14.0](docs/releases/v2.14.0.md) · [Changelog](CHANGELOG.md) · [Hồ sơ plugin OpenAI](docs/submission/openai-plugin.md) · [Hồ sơ plugin Claude](docs/submission/claude-plugin.md) · [Đóng góp](CONTRIBUTING.md) · [Hỗ trợ](SUPPORT.md) · [Bảo mật](SECURITY.md) · [Quyền riêng tư](PRIVACY.md) · [Điều khoản](TERMS.md)
+- **Dự án:** [Ghi chú phát hành v2.15.0](docs/releases/v2.15.0.md) · [Changelog](CHANGELOG.md) · [Hồ sơ plugin OpenAI](docs/submission/openai-plugin.md) · [Hồ sơ plugin Claude](docs/submission/claude-plugin.md) · [Đóng góp](CONTRIBUTING.md) · [Hỗ trợ](SUPPORT.md) · [Bảo mật](SECURITY.md) · [Quyền riêng tư](PRIVACY.md) · [Điều khoản](TERMS.md)
 
 Tên gói trên PyPI là `proofline-evidence`; lệnh và package Python là `proofline`. Giấy phép [Apache License 2.0](LICENSE).
 
@@ -261,6 +261,6 @@ Install せずにサンプルデータで試すには [uv](https://docs.astral.s
 
 - **使う:** [はじめに](docs/getting-started.md) · [エージェントと MCP](docs/mcp.md) · [PR gate](docs/pr-gate.md) · [CLI](docs/cli-reference.md) · [API](docs/api-reference.md) · [運用](docs/operations.md)
 - **理解する:** [アーキテクチャ](docs/architecture.md) · [決定のライフサイクル](docs/decision-lifecycle.md) · [Evidence package](docs/evidence-packages.md) · [ロードマップ](docs/roadmap.md)
-- **プロジェクト:** [v2.14.0 リリースノート](docs/releases/v2.14.0.md) · [Changelog](CHANGELOG.md) · [OpenAI plugin の記録](docs/submission/openai-plugin.md) · [Claude plugin の記録](docs/submission/claude-plugin.md) · [Contributing](CONTRIBUTING.md) · [サポート](SUPPORT.md) · [セキュリティ](SECURITY.md) · [プライバシー](PRIVACY.md) · [利用規約](TERMS.md)
+- **プロジェクト:** [v2.15.0 リリースノート](docs/releases/v2.15.0.md) · [Changelog](CHANGELOG.md) · [OpenAI plugin の記録](docs/submission/openai-plugin.md) · [Claude plugin の記録](docs/submission/claude-plugin.md) · [Contributing](CONTRIBUTING.md) · [サポート](SUPPORT.md) · [セキュリティ](SECURITY.md) · [プライバシー](PRIVACY.md) · [利用規約](TERMS.md)
 
 PyPI の配布名は `proofline-evidence`、CLI と Python package の名前は `proofline` です。[Apache License 2.0](LICENSE) で提供します。

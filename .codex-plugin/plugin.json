@@ -1,6 +1,6 @@
 {
   "name": "proofline",
-  "version": "2.14.0",
+  "version": "2.15.0",
   "description": "Evidence-first decision memory with deterministic impact and signed attestations.",
   "author": {
     "name": "Thang Luu",
@@ -23,9 +23,9 @@
     "privacyPolicyURL": "https://github.com/thangldw/proofline/blob/main/PRIVACY.md",
     "termsOfServiceURL": "https://github.com/thangldw/proofline/blob/main/TERMS.md",
     "defaultPrompt": [
-      "Document this engineering decision with exact evidence.",
-      "Check changed evidence and trace transitive decision impact.",
-      "Verify this evidence package or signed attestation."
+      "Show me with a short example how you catch a change that breaks a decision.",
+      "Does my code change break a team decision? I'll paste both.",
+      "Set up this repository so coding agents follow our architecture decisions."
     ],
     "brandColor": "#102A43",
     "composerIcon": "./assets/plugin-icon.png",

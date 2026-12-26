@@ -9,6 +9,8 @@ Goal: finish with at least one rule the user agreed to, and show that it blocks.
 
 ## 1. Check the tool
 
+First look at the workspace. If it holds no project files, for example in a web chat, do not run or ask for `proofline`, and do not end with a list of requirements. Say in one line that setup needs the project folder. Then show the example from the `check-change` skill, labeled "Example", and offer to turn one pasted decision into an `Enforce:` line now, using the grammar below. Say that it was not tested against their code.
+
 Run `proofline --version`. If it is missing or older than 2.14.0, tell the user that `pipx install --upgrade proofline-evidence` installs it on their machine, and ask before running it. Everything runs locally; there is no account or server.
 
 ## 2. Look

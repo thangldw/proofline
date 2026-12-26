@@ -1,0 +1,4 @@
+interface:
+  display_name: "Check a Change"
+  short_description: "See if a change breaks a team decision"
+  default_prompt: "Use $check-change to show me, with a short example, how a change that breaks a decision gets caught."
