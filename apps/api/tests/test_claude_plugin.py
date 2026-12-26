@@ -120,3 +120,6 @@ def test_directory_plugin_holds_only_files_the_claude_directory_accepts():
         assert path.name != "hooks.json" and not path.read_bytes().startswith(b"#!"), path
     skills = sorted(p.parent.name for p in base.glob("skills/*/SKILL.md"))
     assert skills == ["check-changes", "setup"]
+    # The directory refused a version that ran our CLI and installed a git hook.
+    text = "".join(p.read_text(encoding="utf-8") for p in base.glob("skills/*/SKILL.md"))
+    assert "hook install" not in text and "`proofline" not in text and "pip" not in text

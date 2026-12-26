@@ -1,8 +1,8 @@
 {
   "name": "adrlock",
   "displayName": "ADRLock",
-  "version": "1.0.0",
-  "description": "Turn architecture decision records (ADRs) into rules, check code changes against them, and stop a git push that breaks one.",
+  "version": "1.1.0",
+  "description": "Turn architecture decision records (ADRs) into short rules, and have Claude check code changes against them.",
   "author": {
     "name": "Thang Luu",
     "url": "https://github.com/thangldw"
