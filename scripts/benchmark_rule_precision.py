@@ -21,7 +21,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from packaging.requirements import InvalidRequirement, Requirement
-from proofline.decision_enforce import glob_regex, parse_rule
+from proofline.decision_enforce import Rule, parse_rule
 
 # Fixed before the first run: things a team could plausibly forbid in a decision record.
 PYTHON = {  # distribution name -> imported module
@@ -48,12 +48,16 @@ def rules() -> list[tuple[str, str, str]]:
     for name, module in PYTHON.items():
         for glob in ("**/pyproject.toml", "**/requirements*.txt"):
             out.append(("python dependency", name, f'forbid "{name}" in {glob}'))
+            out.append(("python dependency (name rule)", name, f"forbid dependency {name}"))
         out.append(("python import", module, f'forbid "import {module}" in **/*.py'))
         out.append(("python import and from", module, f'forbid "import {module}" in **/*.py'))
         out.append(("python import and from", module, f'forbid "from {module}" in **/*.py'))
+        out.append(("python import (name rule)", module, f"forbid import {module}"))
         out.append(("python bare word", module, f'forbid "{module}" in **/*.py'))
-    out.extend(("npm dependency", name, f'forbid "{name}" in **/package.json') for name in NPM)
-    return out
+    for name in NPM:
+        out.append(("npm dependency", name, f'forbid "{name}" in **/package.json'))
+        out.append(("npm dependency (name rule)", name, f"forbid dependency {name}"))
+    return list(dict.fromkeys(out))
 
 
 def edits(repo: Path) -> Iterator[tuple[str, str, list[tuple[int, str]]]]:
@@ -151,16 +155,19 @@ def true_additions(path: str, text: str, added: list[tuple[int, str]]) -> set[st
     return keys & declared
 
 
+def applies(family: str, rule: Rule, path: str) -> bool:
+    if family.startswith("npm") != path.endswith(".json"):
+        return False
+    return rule.covers(path)
+
+
 def measure(repo: Path) -> dict[str, object]:
-    grouped: dict[tuple[str, str, str], list[str]] = defaultdict(list)
+    grouped: dict[tuple[str, str, str], list[Rule]] = defaultdict(list)
     for family, name, text in rules():
         rule = parse_rule(text)
         assert rule is not None
-        grouped[family, name, rule.glob].append(rule.pattern)
-    compiled = [
-        (family, name, patterns, glob_regex(glob))
-        for (family, name, glob), patterns in grouped.items()
-    ]
+        grouped[family, name, rule.glob].append(rule)
+    compiled = [(family, name, group) for (family, name, _), group in grouped.items()]
     batch = subprocess.Popen(
         ["git", "-C", str(repo), "cat-file", "--batch"],
         stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -170,7 +177,7 @@ def measure(repo: Path) -> dict[str, object]:
     total: dict[str, int] = defaultdict(int)
     unparsed = 0
     for commit, path, added in edits(repo):
-        active = [item for item in compiled if item[3].match(path)]
+        active = [item for item in compiled if applies(item[0], item[2][0], path)]
         for family in {item[0] for item in active}:
             total[family] += 1
         joined = "\n".join(line for _, line in added).casefold()
@@ -188,8 +195,9 @@ def measure(repo: Path) -> dict[str, object]:
         except (SyntaxError, ValueError, RecursionError, AttributeError):
             unparsed += 1
             continue
-        for family, name, patterns, _ in active:
-            hits = [line for _, line in added if any(p in line for p in patterns)]
+        for family, name, group in active:
+            broken = {n for rule in group for n in rule.forbidden_lines(path, text)}
+            hits = [line for number, line in added if number in broken]
             breaks = name in real
             if hits or breaks:
                 results.append(

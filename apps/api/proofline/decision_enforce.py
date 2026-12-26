@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -8,10 +9,23 @@ from urllib.parse import unquote, urlparse
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from .decision_structured import (
+    SAMPLE_MANIFESTS,
+    dependency_line,
+    dependency_lines,
+    import_line,
+    import_lines,
+    manifest_type,
+)
 from .models import Decision, Source, SourceVersion
 
 ENFORCE_LINE = re.compile(r"^enforce\s*:\s*(.+?)\s*$", re.I)
 _FORBID = re.compile(r'^(forbid|require)\s+"([^"\n]{1,200})"\s+in\s+(\S+)$', re.I)
+_FORBID_NAME = re.compile(
+    r"^forbid\s+(?:(dependency)\s+(@?[A-Za-z0-9][A-Za-z0-9._/-]{0,199})"
+    r"|(import)\s+([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*))(?:\s+in\s+(\S+))?$",
+    re.I,
+)
 _REQUIRE_FILE = re.compile(r"^require\s+file\s+(\S+)$", re.I)
 SKIP_DIRECTORIES = frozenset({".git", "node_modules", ".venv", "__pycache__", "dist", "build"})
 MAX_FILE_BYTES = 1_000_000
@@ -26,10 +40,45 @@ class EnforceError(RuntimeError):
 
 @dataclass(frozen=True)
 class Rule:
-    kind: str  # forbid | require | require_file
+    kind: str  # forbid | forbid_dependency | forbid_import | require | require_file
     pattern: str
     glob: str
     text: str
+
+    @property
+    def structured(self) -> bool:
+        return self.kind in ("forbid_dependency", "forbid_import")
+
+    def covers(self, path: str) -> bool:
+        """Whether the rule looks at this repository-relative file."""
+
+        if not glob_regex(self.glob).match(path):
+            return False
+        if not self.structured:
+            return True
+        if any(part in SKIP_DIRECTORIES for part in path.split("/")):
+            return False
+        if self.kind == "forbid_import":
+            return path.endswith((".py", ".pyi"))
+        return manifest_type(path) is not None
+
+    def forbidden_line(self, path: str, line: str) -> bool:
+        """Judge one line without the rest of its file."""
+
+        if self.kind == "forbid_dependency":
+            return dependency_line(path, line, self.pattern)
+        if self.kind == "forbid_import":
+            return import_line(line, self.pattern)
+        return self.kind == "forbid" and self.pattern in line
+
+    def forbidden_lines(self, path: str, text: str) -> list[int]:
+        """Line numbers in the whole file that break the rule."""
+
+        if self.kind == "forbid_dependency":
+            return dependency_lines(path, text, self.pattern)
+        if self.kind == "forbid_import":
+            return import_lines(text, self.pattern)
+        return [n for n, line in enumerate(text.splitlines(), 1) if self.forbidden_line(path, line)]
 
 
 @dataclass(frozen=True)
@@ -58,8 +107,8 @@ def _safe_glob(value: str) -> bool:
 def parse_rule(text: str) -> Rule | None:
     """Parse one declarative rule; None when the syntax or the glob is not acceptable.
 
-    Patterns are literal, case-sensitive substrings: a decision's text must never be able to
-    run code or a regular expression against the repository.
+    Patterns are literal, case-sensitive substrings, or whole dependency and module names: a
+    decision's text must never be able to run code or a regular expression on the repository.
     """
 
     text = text.strip()
@@ -67,10 +116,32 @@ def parse_rule(text: str) -> Rule | None:
     if match and _safe_glob(match.group(3)):
         verb = match.group(1).casefold()
         return Rule(verb, match.group(2), match.group(3), text)
+    match = _FORBID_NAME.match(text)
+    if match:
+        glob = match.group(5) or "**/*"
+        rule = Rule(
+            "forbid_dependency" if match.group(1) else "forbid_import",
+            match.group(2) or match.group(4),
+            glob,
+            text,
+        )
+        return rule if _safe_glob(glob) and _can_match(rule) else None
     match = _REQUIRE_FILE.match(text)
     if match and _safe_glob(match.group(1)):
         return Rule("require_file", "", match.group(1), text)
     return None
+
+
+def _can_match(rule: Rule) -> bool:
+    """Refuse a glob such as `src/**/*.ts` that a name rule would silently never check."""
+
+    name = rule.glob.rsplit("/", 1)[-1]
+    if rule.kind == "forbid_import":
+        return name.endswith((".py", ".pyi", "*"))
+    if not any(char in name for char in "*?"):
+        return manifest_type(rule.glob) is not None
+    last = glob_regex(name)
+    return any(last.match(sample.rsplit("/", 1)[-1]) for sample in SAMPLE_MANIFESTS)
 
 
 def glob_regex(pattern: str) -> re.Pattern[str]:
@@ -111,6 +182,23 @@ def _files(root: Path, pattern: str) -> list[Path]:
     return found
 
 
+def rule_files(root: Path, rule: Rule) -> list[Path]:
+    """Files of the checkout the rule looks at."""
+
+    if not rule.structured:
+        return _files(root, rule.glob)
+    found: list[Path] = []
+    for directory, names, files in os.walk(root):
+        names[:] = sorted(name for name in names if name not in SKIP_DIRECTORIES)
+        for file in sorted(files):
+            path = Path(directory, file)
+            if rule.covers(path.relative_to(root).as_posix()) and not path.is_symlink():
+                found.append(path)
+                if len(found) > MAX_FILES:
+                    raise EnforceError("too_many_files")
+    return found
+
+
 def _read(path: Path) -> str | None:
     try:
         if path.stat().st_size > MAX_FILE_BYTES:
@@ -120,12 +208,26 @@ def _read(path: Path) -> str | None:
         return None
 
 
-def evaluate_rule(root: Path, rule: Rule) -> list[tuple[str, str, int | None]]:
-    """Return (problem, path, line) tuples; an empty list means the rule holds."""
+def evaluate_rule(
+    root: Path, rule: Rule, *, only_path: str | None = None
+) -> list[tuple[str, str, int | None]]:
+    """Return (problem, path, line) tuples; an empty list means the rule holds.
+
+    `only_path` lets a name rule read one file instead of walking the repository.
+    """
 
     if rule.kind == "require_file":
         matches = _files(root, rule.glob)
         return [] if matches else [("missing", rule.glob, None)]
+    if rule.structured:
+        files = rule_files(root, rule) if only_path is None else [root / only_path]
+        return [
+            ("violated", relative, number)
+            for path in files
+            if (text := _read(path)) is not None
+            for relative in [path.relative_to(root).as_posix()]
+            for number in rule.forbidden_lines(relative, text)
+        ]
     outcomes: list[tuple[str, str, int | None]] = []
     present = False
     for path in _files(root, rule.glob):
@@ -225,14 +327,10 @@ def check_enforcement(
             if rule is None:
                 findings.append(EnforceFinding(decision.id, index, text, "rule_invalid"))
                 continue
-            if (
-                only_path is not None
-                and rule.kind != "require_file"
-                and not glob_regex(rule.glob).match(only_path)
-            ):
+            if only_path is not None and rule.kind != "require_file" and not rule.covers(only_path):
                 continue
             findings.extend(
                 EnforceFinding(decision.id, index, text, problem, path, line)
-                for problem, path, line in evaluate_rule(root, rule)
+                for problem, path, line in evaluate_rule(root, rule, only_path=only_path)
             )
     return findings

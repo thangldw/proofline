@@ -7,7 +7,7 @@ Observation date: 2026-11-22
 ### Repository facts
 
 - OpenAI plugin ID: `plugins_6a6efdf2ccbc81919ebb4cb01805ebaa`
-- Repository/plugin manifest version: `2.13.0`
+- Repository/plugin manifest version: `2.14.0`
 - Directory URL: `https://chatgpt.com/plugins/plugins_6a6efdf2ccbc81919ebb4cb01805ebaa`
 - Bundle type: skills-only, local, no authentication, no hosted MCP endpoint.
 - Published v2.11.0 ZIP SHA-256: `6ca8441cce19a7682b6e70224c82dfe60559aa432d46988342f6060418109bb1`.
@@ -37,7 +37,7 @@ Proofline reviews evidence-backed engineering decisions, preserves exact cited s
 ### Repository fact
 
 - OpenAI plugin ID: `plugins_6a6efdf2ccbc81919ebb4cb01805ebaa`
-- Version repository/plugin manifest: `2.13.0`
+- Version repository/plugin manifest: `2.14.0`
 - Directory URL: `https://chatgpt.com/plugins/plugins_6a6efdf2ccbc81919ebb4cb01805ebaa`
 - Loại bundle: skills-only, local, không authentication, không hosted MCP endpoint.
 - SHA-256 của ZIP v2.11.0 đã publish: `6ca8441cce19a7682b6e70224c82dfe60559aa432d46988342f6060418109bb1`.
@@ -67,7 +67,7 @@ Proofline review engineering decision có evidence, giữ exact cited span, veri
 ### Repository fact
 
 - OpenAI plugin ID：`plugins_6a6efdf2ccbc81919ebb4cb01805ebaa`
-- Repository/plugin manifest version：`2.13.0`
+- Repository/plugin manifest version：`2.14.0`
 - Directory URL：`https://chatgpt.com/plugins/plugins_6a6efdf2ccbc81919ebb4cb01805ebaa`
 - Bundle type：skills-only、local、authentication なし、hosted MCP endpoint なし。
 - Published v2.11.0 ZIP SHA-256：`6ca8441cce19a7682b6e70224c82dfe60559aa432d46988342f6060418109bb1`。

@@ -2,7 +2,7 @@
   "schema": "proofline-rule-precision-v1",
   "observed": "2026-12-26",
   "period": "commits since 2024-12-26, merges excluded",
-  "qualification": "public open-source history replayed as edits, not agent sessions; many of these projects already use the names, so rates describe rule wording, not a team that follows its decisions. Text inside strings, comments and docs counts as wrongly refused, and so do package overrides",
+  "qualification": "public open-source history replayed as edits, not agent sessions; many of these projects already use the names, so rates describe rule wording, not a team that follows its decisions. Text inside strings, comments and docs counts as wrongly refused, and so do package overrides. Name rules and the check that judges them both read files with a parser (ast, tomllib, json), so their zero shows agreement on real code, not independent proof. The two recorded misses are errors of the check: a comment key in package.json and an exclude list",
   "repositories": [
     {
       "repo": "celery",
@@ -76,7 +76,7 @@
     },
     {
       "repo": "rq",
-      "commit": "c35f3646c49490d2920e07940ba78679d7a407eb",
+      "commit": "2a41c55348fc2ced8e5bcfad5b14a6a80b9bd9f3",
       "unparsed": 0
     },
     {
@@ -96,29 +96,45 @@
     }
   ],
   "families": {
-    "python import and from": {
-      "edits": 25119,
-      "refused": 3783,
-      "wrongly_refused": 203,
+    "python import (name rule)": {
+      "edits": 25121,
+      "refused": 3580,
+      "wrongly_refused": 0,
       "missed": 0,
-      "distinct_refused": 1175,
-      "distinct_wrongly_refused": 83
+      "distinct_refused": 1085,
+      "distinct_wrongly_refused": 0
+    },
+    "python bare word": {
+      "edits": 25121,
+      "refused": 7023,
+      "wrongly_refused": 3443,
+      "missed": 0,
+      "distinct_refused": 3588,
+      "distinct_wrongly_refused": 2430
     },
     "python import": {
-      "edits": 25119,
+      "edits": 25121,
       "refused": 362,
       "wrongly_refused": 110,
       "missed": 3328,
       "distinct_refused": 89,
       "distinct_wrongly_refused": 26
     },
-    "python bare word": {
-      "edits": 25119,
-      "refused": 7022,
-      "wrongly_refused": 3442,
+    "python import and from": {
+      "edits": 25121,
+      "refused": 3783,
+      "wrongly_refused": 203,
       "missed": 0,
-      "distinct_refused": 3587,
-      "distinct_wrongly_refused": 2429
+      "distinct_refused": 1175,
+      "distinct_wrongly_refused": 83
+    },
+    "python dependency (name rule)": {
+      "edits": 1012,
+      "refused": 195,
+      "wrongly_refused": 0,
+      "missed": 1,
+      "distinct_refused": 111,
+      "distinct_wrongly_refused": 0
     },
     "python dependency": {
       "edits": 800,
@@ -135,6 +151,14 @@
       "missed": 0,
       "distinct_refused": 400,
       "distinct_wrongly_refused": 276
+    },
+    "npm dependency (name rule)": {
+      "edits": 35041,
+      "refused": 1385,
+      "wrongly_refused": 0,
+      "missed": 1,
+      "distinct_refused": 80,
+      "distinct_wrongly_refused": 0
     }
   }
 }

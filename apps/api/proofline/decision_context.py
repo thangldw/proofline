@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from .decision_blame import blame
 from .decision_code_refs import MAX_FILE_BYTES, REF_PATTERN
-from .decision_enforce import evaluate_rule, glob_regex, governing_rules, parse_rule
+from .decision_enforce import evaluate_rule, governing_rules, parse_rule
 from .decision_health import check_decision_health
 from .models import Decision
 
@@ -123,7 +123,7 @@ def build_context(
         for index, text in enumerate(texts, start=1):
             rule = parse_rule(text)
             if rule is not None:
-                rules.append((decision, index, rule, glob_regex(rule.glob)))
+                rules.append((decision, index, rule))
 
     items: list[ContextItem] = []
     for path, ranges in sorted(changes.items()):
@@ -169,12 +169,12 @@ def build_context(
                         decision.title,
                     )
                 )
-        for decision, index, rule, pattern in rules:
-            if not pattern.match(path):
+        for decision, index, rule in rules:
+            if not rule.covers(path):
                 continue
             broken = any(
                 outcome_path == path or rule.kind == "require_file"
-                for _, outcome_path, _ in evaluate_rule(root, rule)
+                for _, outcome_path, _ in evaluate_rule(root, rule, only_path=path)
             )
             items.append(
                 ContextItem(

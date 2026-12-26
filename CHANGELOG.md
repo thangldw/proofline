@@ -2,7 +2,11 @@
 
 ## Unreleased
 
-- Measured how often `forbid` rules refuse an edit they should not, on two years of commits from 18 open-source projects: 78% of refusals for npm dependency names, 39% for Python dependencies, 5% for `import X` plus `from X`. `import X` alone misses 93% of imports. The setup skill now warns about both. Reproduce with `scripts/benchmark_rule_precision.py`.
+## [2.14.0] - 2026-12-26
+
+- New rules `Enforce: forbid dependency NAME` and `Enforce: forbid import MODULE`, each with an optional `in <glob>`. They read manifests and Python imports with a parser and compare whole names, so `redis` does not stop `ioredis` and `import requests` also covers `from requests import get`. On the benchmark below they refused no edit wrongly. An older Proofline reports them as invalid rules, so update everyone before adding one.
+- For these rules the edit hook judges the file as the edit would leave it, and does not refuse an edit that only moves or reformats what was already there. Quoted `forbid` rules behave as before.
+- Measured how often `forbid` rules refuse an edit they should not, on two years of commits from 18 open-source projects: 78% of refusals for npm dependency names, 39% for Python dependencies, 5% for `import X` plus `from X`. `import X` alone misses 93% of imports. The setup skill now drafts the new rules instead. Reproduce with `scripts/benchmark_rule_precision.py`.
 - Updated React, Vite and test tools; `npm audit` reports nothing.
 - Fixed the desktop build: earlier version bumps had also rewritten `tauri-plugin-shell` and `walkdir` in `Cargo.lock` to versions that do not exist. They are back at 2.6.0 and 2.5.0.
 - Removed the 2.12.0 GitHub release and tag. The version stays on PyPI.

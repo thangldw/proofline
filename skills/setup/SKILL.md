@@ -9,7 +9,7 @@ Goal: finish with at least one rule the user agreed to, and show that it blocks.
 
 ## 1. Check the tool
 
-Run `proofline --version`. If it is missing, or `proofline setup --help` fails, tell the user that `pipx install --upgrade proofline-evidence` installs it on their machine, and ask before running it. Everything runs locally; there is no account or server.
+Run `proofline --version`. If it is missing or older than 2.14.0, tell the user that `pipx install --upgrade proofline-evidence` installs it on their machine, and ask before running it. Everything runs locally; there is no account or server.
 
 ## 2. Look
 
@@ -26,17 +26,19 @@ Only decisions with status `accepted` or `active` are enforced.
 Pick at most three approved decisions that forbid or require something a text search can see. The grammar is exactly:
 
 ```text
+Enforce: forbid dependency NAME
+Enforce: forbid import MODULE in path/glob.py
 Enforce: forbid "literal text" in path/glob
 Enforce: require "literal text" in path/glob
 Enforce: require file path
 ```
 
-The text is a literal, case-sensitive substring, so prefer a specific token (`"pymongo"`) over a common word that also matches comments. It also matches longer names: `"redis"` stops `ioredis` and `types-redis`. Before proposing a dependency rule, search the manifests for longer names that contain it, and tell the user what else it would stop. To forbid a Python import, write two rules, `"import requests"` and `"from requests"`: the first alone misses `from requests import get`. Many decisions cannot be expressed this way: say so instead of forcing a weak rule.
+Prefer the first two: they compare whole names, so `redis` does not stop `ioredis`. `forbid dependency` reads `pyproject.toml`, `requirements*.txt`, `package.json`, `Cargo.toml` and `go.mod`. `forbid import` reads Python files and covers `import x`, `from x import y` and submodules. Quoted text is a literal, case-sensitive substring that also matches comments and longer words, so use it only for a specific token. Many decisions cannot be expressed this way: say so instead of forcing a weak rule.
 
 Test every draft before showing it. This writes nothing:
 
 ```bash
-proofline try-rule 'forbid "pymongo" in pyproject.toml' --line '"pymongo>=4",' --format json
+proofline try-rule 'forbid dependency pymongo' --line '"pymongo>=4",' --format json
 ```
 
 Drop a draft that is not `valid`. If `current_problems` is not empty, the code already breaks the rule: show where, and let the user decide.
