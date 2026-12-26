@@ -105,3 +105,25 @@ def test_openai_plugin_manifest_has_at_most_three_default_prompts() -> None:
     manifest = json.loads((ROOT / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))
 
     assert len(manifest["interface"]["defaultPrompt"]) <= 3
+
+
+def test_first_use_needs_no_files_or_installation() -> None:
+    manifest = json.loads((ROOT / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))
+    prompts = manifest["interface"]["defaultPrompt"]
+    assert "example" in prompts[0]
+    assert all(len(prompt) <= 128 for prompt in prompts)
+
+    skill = (ROOT / "skills/check-change/SKILL.md").read_text(encoding="utf-8")
+    assert "## Example" in skill
+    assert "pip install" not in skill and "proofline check" not in skill
+
+
+def test_both_plugins_ship_the_same_skills() -> None:
+    def files(base: Path) -> dict[str, bytes]:
+        return {
+            path.relative_to(base).as_posix(): path.read_bytes()
+            for path in base.rglob("*")
+            if path.is_file() and "__pycache__" not in path.parts and path.name != ".DS_Store"
+        }
+
+    assert files(ROOT / "skills") == files(ROOT / "plugins/proofline/skills")
