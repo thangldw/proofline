@@ -1,6 +1,6 @@
 # OpenAI plugin submission record
 
-Observation date: 2026-11-22
+Observation date: 2026-12-26
 
 ## English
 
@@ -10,11 +10,11 @@ Observation date: 2026-11-22
 - Repository/plugin manifest version: `2.14.0`
 - Directory URL: `https://chatgpt.com/plugins/plugins_6a6efdf2ccbc81919ebb4cb01805ebaa`
 - Bundle type: skills-only, local, no authentication, no hosted MCP endpoint.
-- Published v2.11.0 ZIP SHA-256: `6ca8441cce19a7682b6e70224c82dfe60559aa432d46988342f6060418109bb1`.
+- Published v2.14.0 ZIP SHA-256: `31fe2f6b318da7e72f8102f19125768ccdcbb3bff552c2bd3bcb8236aafa992b`.
 
 ### External state
 
-On 2026-11-22 the authenticated portal reported version 2.11.0 as published after review and listed one Proofline plugin at the stable URL. The public ChatGPT page has not been independently re-checked since, and no submission of a later version is recorded. Treat approval and publication as external state, not a repository guarantee.
+On 2026-12-26 version 2.14.0 was submitted, approved and published, replacing 2.11.0. The ZIP holds `.codex-plugin`, `assets/plugin-icon.png` and `skills` from tag `v2.14.0`. The ChatGPT page at the stable URL showed version 2.14.0 with two skills on the same day. Treat approval and publication as external state, not a repository guarantee.
 
 ### Reviewer workflow
 
@@ -40,11 +40,11 @@ Proofline reviews evidence-backed engineering decisions, preserves exact cited s
 - Version repository/plugin manifest: `2.14.0`
 - Directory URL: `https://chatgpt.com/plugins/plugins_6a6efdf2ccbc81919ebb4cb01805ebaa`
 - Loại bundle: skills-only, local, không authentication, không hosted MCP endpoint.
-- SHA-256 của ZIP v2.11.0 đã publish: `6ca8441cce19a7682b6e70224c82dfe60559aa432d46988342f6060418109bb1`.
+- SHA-256 của ZIP v2.14.0 đã publish: `31fe2f6b318da7e72f8102f19125768ccdcbb3bff552c2bd3bcb8236aafa992b`.
 
 ### External state
 
-Ngày 2026-11-22, portal (đã đăng nhập) báo version 2.11.0 đã publish sau review và liệt kê một plugin Proofline tại stable URL. Từ đó chưa kiểm tra độc lập lại trang ChatGPT công khai, và chưa ghi nhận việc gửi version nào mới hơn. Xem approval và publication là external state, không phải bảo đảm của repository.
+Ngày 2026-12-26, version 2.14.0 được gửi, duyệt và publish, thay 2.11.0. ZIP gồm `.codex-plugin`, `assets/plugin-icon.png` và `skills` lấy từ tag `v2.14.0`. Cùng ngày, trang ChatGPT tại stable URL hiện version 2.14.0 với hai skill. Xem approval và publication là external state, không phải bảo đảm của repository.
 
 ### Reviewer workflow
 
@@ -70,11 +70,11 @@ Proofline review engineering decision có evidence, giữ exact cited span, veri
 - Repository/plugin manifest version：`2.14.0`
 - Directory URL：`https://chatgpt.com/plugins/plugins_6a6efdf2ccbc81919ebb4cb01805ebaa`
 - Bundle type：skills-only、local、authentication なし、hosted MCP endpoint なし。
-- Published v2.11.0 ZIP SHA-256：`6ca8441cce19a7682b6e70224c82dfe60559aa432d46988342f6060418109bb1`。
+- Published v2.14.0 ZIP SHA-256：`31fe2f6b318da7e72f8102f19125768ccdcbb3bff552c2bd3bcb8236aafa992b`。
 
 ### External state
 
-2026-11-22 に、認証済みの portal は review 後の version 2.11.0 を published と報告し、stable URL に Proofline plugin を 1 つ表示しました。その後、公開 ChatGPT page は独立に再確認していません。それより新しい version の提出は記録されていません。Approval と publication は external state であり、repository の保証ではありません。
+2026-12-26 に version 2.14.0 を提出し、承認後に 2.11.0 と置き換えて公開しました。ZIP は tag `v2.14.0` の `.codex-plugin`、`assets/plugin-icon.png`、`skills` を含みます。同日、stable URL の ChatGPT page は version 2.14.0 と 2 つの skill を表示しました。Approval と publication は external state であり、repository の保証ではありません。
 
 ### Reviewer workflow
 
