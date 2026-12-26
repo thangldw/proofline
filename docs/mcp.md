@@ -78,7 +78,7 @@ Các handler này hiểu `apply_patch` của Codex, đã kiểm tra với codex-
 
 Claude Code や Claude Desktop などの client への登録は English 節の JSON 設定を使います。
 
-Tool: `check_expiry` (decision quá hạn review), `find_conflicts` (cặp có thể mâu thuẫn; từ chung chỉ có với `--include-titles`), `why_decision` (decision khớp câu hỏi, kèm vị trí trích dẫn và health), `blame_location` (decision đã duyệt neo tại một file/dòng), `search_evidence` (tìm kiếm lexical, chỉ trả identifier và dòng; `--include-excerpts` mới thêm trích đoạn tối đa 400 ký tự, title theo `--include-titles`), `check_decisions` (引用 evidence が unchanged でなくなった承認済み decision)、`check_impacts` (`based_on` と `implements` を通じて間接的に影響を受ける decision)、`list_decisions` (identifier、kind、status。`status` filter と `limit` 1-100)。
+Tool: `check_decisions` (引用 evidence が unchanged でなくなった承認済み decision)、`check_impacts` (`based_on` と `implements` を通じて間接的に影響を受ける decision)、`list_decisions` (identifier、kind、status。`status` filter と `limit` 1-100)、`search_evidence` (lexical 検索。identifier と行のみを返し、`--include-excerpts` で最大 400 文字の抜粋、`--include-titles` で title を追加)、`blame_location` (file/行に紐づく承認済み decision)、`why_decision` (質問に一致する decision と引用位置、health)、`check_expiry` (review 期限を過ぎた decision)、`find_conflicts` (矛盾の可能性がある組。共通語は `--include-titles` のときのみ)、`decision_graph` (関係 graph。identifier、stale flag、edge の種類。title は `--include-titles` のときのみ)。
 
 Disclosure: tool の結果は client が使う model に渡ります。そのため decision の title は `proofline mcp --include-titles` で起動しない限り省かれます。Citation text は返しません。Error は code のみで database の内容を含みません。
 

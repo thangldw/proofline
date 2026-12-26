@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Rewrote the README around the main use: refusing an edit that breaks an agreed decision. Every command in it was run.
+- Removed the release notes before 2.12.0 and the finished plan and design documents. This changelog keeps the summary of each version, and git history keeps the files.
+- GitHub keeps only the latest release and its tag. Older versions stay on PyPI. A workflow pinned to an older tag of this action must move to `v2.12.0` or to a commit SHA.
+- Removed the npm override that pinned `nanoid` to 3.3.18, because postcss now requires a patched version itself.
+
 ## [2.12.0] - 2026-12-26
 
 - Added the `setup` skill and `proofline setup`: index a repository's ADRs in place, list decisions and rules, and agree on rules in chat. `proofline try-rule` dry-runs a rule without writing anything.
@@ -112,9 +117,9 @@
 - Preserve spacing in navigation accessible names and recognize the narrow React 19 production diagnostic URL path in the static egress check.
 - Rebuild the packaged web bundle from the upgraded toolchain.
 
-## [2.0.2] - 2026-08-24
+## 2.0.2 - 2026-08-24
 
-## [2.0.1] - 2026-08-24
+## 2.0.1 - 2026-08-24
 
 ## English
 
@@ -143,8 +148,8 @@
 
 ### Earlier releases
 
-- [1.0.1](https://github.com/thangldw/proofline/releases/tag/v1.0.1) added the dependency-free bundled package verifier and aligned public plugin/version surfaces.
-- [1.0.0](https://github.com/thangldw/proofline/releases/tag/v1.0.0) established the immutable provenance, stale-decision, evidence-package, backup, API, web, and desktop baseline.
+- 1.0.1 added the dependency-free bundled package verifier and aligned public plugin/version surfaces.
+- 1.0.0 established the immutable provenance, stale-decision, evidence-package, backup, API, web, and desktop baseline.
 
 ## Tiếng Việt
 
@@ -173,8 +178,8 @@
 
 ### Release trước
 
-- [1.0.1](https://github.com/thangldw/proofline/releases/tag/v1.0.1) bổ sung bundled package verifier không cần dependency và đồng bộ public plugin/version surface.
-- [1.0.0](https://github.com/thangldw/proofline/releases/tag/v1.0.0) thiết lập baseline cho provenance bất biến, stale decision, evidence package, backup, API, web và desktop.
+- 1.0.1 bổ sung bundled package verifier không cần dependency và đồng bộ public plugin/version surface.
+- 1.0.0 thiết lập baseline cho provenance bất biến, stale decision, evidence package, backup, API, web và desktop.
 
 ## 日本語
 
@@ -203,9 +208,5 @@
 
 ### 以前の release
 
-- [1.0.1](https://github.com/thangldw/proofline/releases/tag/v1.0.1) は dependency-free bundled package verifier を追加し、public plugin/version surface を統一しました。
-- [1.0.0](https://github.com/thangldw/proofline/releases/tag/v1.0.0) は immutable provenance、stale-decision、evidence package、backup、API、web、desktop の baseline を確立しました。
-
-[2.0.2]: https://github.com/thangldw/proofline/releases/tag/v2.0.2
-[2.0.1]: https://github.com/thangldw/proofline/releases/tag/v2.0.1
-[2.0.0]: https://github.com/thangldw/proofline/releases/tag/v2.0.0
+- 1.0.1 は dependency-free bundled package verifier を追加し、public plugin/version surface を統一しました。
+- 1.0.0 は immutable provenance、stale-decision、evidence package、backup、API、web、desktop の baseline を確立しました。
