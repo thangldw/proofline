@@ -9,6 +9,7 @@
 - Behaviour change: an `Enforce:` rule applies only while the current version of its document states it. Before, the rule of a superseded or edited ADR kept blocking. A rule is also off when its ADR is missing from the checkout, and is reported once instead of once per version.
 - Behaviour change: an edit that would add text a `forbid` rule rules out is now refused before it is written, instead of only being reported afterwards.
 - Hooks understand Codex `apply_patch` (every file of a patch), refresh decisions at session start, say when the CLI is missing, and tell the agent to inform the user when an edit switches a rule off.
+- `make audit` ignores CVE-2026-137940 (a crash in Pillow `ImageMath`, which Proofline does not use) until Pillow ships a fix.
 - `proofline init` sets up a repository in one step: database in `.proofline/proofline.db` (ignored by git), a default `proofline.toml` and the pre-commit hook; safe to run again.
 - `uv.lock` is committed so `uv sync --extra dev` installs the same versions everywhere.
 - Removed the unused `deploy/` Docker Compose setup (and `.dockerignore`), which ran the API without authentication and was not referenced by any documentation. Run the API locally with `proofline serve`.
