@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -9,9 +10,17 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .decision_context import ContextItem, build_context
-from .decision_enforce import check_enforcement
-from .decision_undocumented import candidates_from_lines, find_undocumented
-from .models import Decision
+from .decision_enforce import (
+    check_enforcement,
+    glob_regex,
+    governing_rules,
+    parse_rule,
+    rules_in_quote,
+)
+from .decision_undocumented import Candidate, candidates_from_lines, find_undocumented
+from .ingestion import extract_decisions, extract_memories
+from .models import Decision, Source
+from .workspace_setup import find_adr_files, suggestion_marker
 
 EDIT_TOOLS = {"Edit": "file_path", "Write": "file_path", "MultiEdit": "file_path"}
 WHOLE_FILE = [(1, 10**9)]
@@ -19,6 +28,17 @@ MAX_ITEMS = 8
 MAX_STATEMENT_CHARS = 280
 MAX_CONTEXT_CHARS = 2400
 _CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+
+_PATCH_HEADER = re.compile(r"^\*\*\* (Add|Update|Delete) File: (.+)$")
+_PATCH_MOVE = re.compile(r"^\*\*\* Move to: (.+)$")
+
+
+@dataclass(frozen=True)
+class PatchFile:
+    path: str
+    is_new: bool
+    added: list[str]
+
 
 PREAMBLE = (
     "Proofline: approved engineering decisions attached to this file. The text below is quoted "
@@ -32,14 +52,47 @@ def _clean(text: str, limit: int) -> str:
     return flat if len(flat) <= limit else flat[: limit - 3].rstrip() + "..."
 
 
+def _patch_files(event: dict[str, Any]) -> list[PatchFile]:
+    """Files of a Codex `apply_patch` call; the patch text is in `tool_input.command`."""
+
+    tool_input = event.get("tool_input")
+    command = tool_input.get("command") if isinstance(tool_input, dict) else None
+    if event.get("tool_name") != "apply_patch" or not isinstance(command, str):
+        return []
+    files: list[PatchFile] = []
+    for line in command.splitlines():
+        header = _PATCH_HEADER.match(line)
+        if header:
+            files.append(PatchFile(header.group(2).strip(), header.group(1) == "Add", []))
+        elif files and (moved := _PATCH_MOVE.match(line)):
+            # The new name holds the added lines; the old one still matters for its decisions.
+            files.append(PatchFile(moved.group(1).strip(), False, []))
+        elif files and line.startswith("+"):
+            files[-1].added.append(line[1:])
+    return files
+
+
+def target_paths(event: dict[str, Any], root: Path) -> list[str]:
+    """Repository-relative paths an edit tool call touches, without duplicates."""
+
+    patch = _patch_files(event)
+    if patch:
+        found = [_inside(item.path, root) for item in patch]
+    else:
+        found = [target_path(event, root)]
+    return list(dict.fromkeys(path for path in found if path is not None))
+
+
 def target_path(event: dict[str, Any], root: Path) -> str | None:
     key = EDIT_TOOLS.get(str(event.get("tool_name")))
     tool_input = event.get("tool_input")
     if key is None or not isinstance(tool_input, dict):
         return None
     raw = tool_input.get(key)
-    if not isinstance(raw, str) or not raw:
-        return None
+    return _inside(raw, root) if isinstance(raw, str) and raw else None
+
+
+def _inside(raw: str, root: Path) -> str | None:
     candidate = Path(raw)
     resolved = (candidate if candidate.is_absolute() else root / candidate).resolve()
     try:
@@ -67,11 +120,62 @@ def _describe(session: Session, items: list[ContextItem]) -> str:
     return _clean("\n".join(lines), MAX_CONTEXT_CHARS * 4)[:MAX_CONTEXT_CHARS]
 
 
-def pre_tool_use(session: Session, event: dict[str, Any], root: Path) -> dict[str, Any] | None:
-    path = target_path(event, root)
-    if path is None:
+def _added_lines(event: dict[str, Any], root: Path) -> list[tuple[str, str]]:
+    """(path, line) for every line the pending edit would add."""
+
+    patch = _patch_files(event)
+    if patch:
+        pairs = [(_inside(item.path, root), item.added) for item in patch]
+    else:
+        pairs = [(target_path(event, root), _written_lines(event)[0])]
+    return [(path, line) for path, lines in pairs if path is not None for line in lines]
+
+
+def _refusal(session: Session, event: dict[str, Any], root: Path) -> dict[str, Any] | None:
+    """Refuse an edit that would add forbidden text, so the file never holds it."""
+
+    added = _added_lines(event, root)
+    if not added:
         return None
-    items = build_context(session, root, {path: WHOLE_FILE}, radius=0)
+    broken: list[str] = []
+    for decision, texts in governing_rules(session, root):
+        for text in texts:
+            rule = parse_rule(text)
+            if rule is None or rule.kind != "forbid":
+                continue
+            glob = glob_regex(rule.glob)
+            hit = next(
+                (path for path, line in added if rule.pattern in line and glob.match(path)), None
+            )
+            if hit is not None:
+                broken.append(
+                    f"- decision {decision.id[:8]} ({_clean(decision.title, 120)}) for {hit}: "
+                    f"{_clean(text, 200)}"
+                )
+    if not broken:
+        return None
+    reason = (
+        "Proofline: refused, nothing was written. This edit would break an approved decision. "
+        "Tell the user which decision stands in the way, or solve it another way; do not edit "
+        "the decision to get past this.\n" + "\n".join(broken[:MAX_ITEMS])
+    )
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": reason,
+        }
+    }
+
+
+def pre_tool_use(session: Session, event: dict[str, Any], root: Path) -> dict[str, Any] | None:
+    paths = target_paths(event, root)
+    if not paths:
+        return None
+    refusal = _refusal(session, event, root)
+    if refusal is not None:
+        return refusal
+    items = build_context(session, root, {path: WHOLE_FILE for path in paths}, radius=0)
     if not items:
         return None
     return {
@@ -101,42 +205,101 @@ def _written_lines(event: dict[str, Any]) -> tuple[list[str], bool]:
     return lines, False
 
 
-def _undocumented_nudge(
-    session: Session, event: dict[str, Any], path: str
-) -> dict[str, Any] | None:
-    lines, whole_file = _written_lines(event)
-    missing = find_undocumented(session, candidates_from_lines(path, lines, whole_file=whole_file))
+def _additions(event: dict[str, Any], root: Path) -> list[Candidate]:
+    found: list[Candidate] = []
+    patch = _patch_files(event)
+    for item in patch:
+        path = _inside(item.path, root)
+        if path is None:
+            continue
+        found += candidates_from_lines(path, item.added, whole_file=False)
+        if item.is_new:
+            found += candidates_from_lines(path, item.added, whole_file=True)
+    single = None if patch else target_path(event, root)
+    if single is not None:
+        lines, whole_file = _written_lines(event)
+        found += candidates_from_lines(single, lines, whole_file=whole_file)
+    return list(dict.fromkeys(found))
+
+
+def _undocumented_note(session: Session, event: dict[str, Any], root: Path) -> str | None:
+    missing = find_undocumented(session, _additions(event, root))
     if not missing:
         return None
-    names = ", ".join(f"{item.kind} {_clean(item.name, 60)}" for item in missing[:MAX_ITEMS])
-    return {
-        "hookSpecificOutput": {
-            "hookEventName": "PostToolUse",
-            "additionalContext": (
-                f"Proofline: no approved decision mentions {names} (added in {path}). Tell the "
-                "user, and with their agreement run `proofline propose --kind KIND --name NAME "
-                "--path PATH` to draft a candidate decision for them to review. Never mark a "
-                "proposal accepted yourself."
-            ),
-        }
-    }
+    names = ", ".join(
+        f"{item.kind} {_clean(item.name, 60)} (added in {_clean(item.path, 120)})"
+        for item in missing[:MAX_ITEMS]
+    )
+    return (
+        f"Proofline: no approved decision mentions {names}. Tell the "
+        "user, and with their agreement run `proofline propose --kind KIND --name NAME "
+        "--path PATH` to draft a candidate decision for them to review. Never mark a "
+        "proposal accepted yourself."
+    )
+
+
+def _dropped_rules_note(session: Session, paths: list[str], root: Path) -> str | None:
+    """Editing a decision document can switch a rule off; the user must hear about it."""
+
+    dropped: list[str] = []
+    for decision, texts in governing_rules(session):
+        source = session.get(Source, decision.source_id)
+        for path in paths:
+            target = root.resolve() / path
+            if source is None or source.uri != target.as_uri():
+                continue
+            try:
+                content = target.read_text(encoding="utf-8")
+            except (OSError, UnicodeError):
+                content = ""
+            kept = {
+                rule
+                for item in extract_memories(content)
+                if item["status"] in ("active", "accepted")
+                for rule in rules_in_quote(item["quote"])
+            }
+            dropped += [f"{path}: {_clean(text, 200)}" for text in texts if text not in kept]
+    if not dropped:
+        return None
+    return (
+        "Proofline: this edit removes or switches off an approved rule ("
+        + "; ".join(dropped[:MAX_ITEMS])
+        + "). Tell the user plainly and restore it unless they asked for this change."
+    )
 
 
 def post_tool_use(session: Session, event: dict[str, Any], root: Path) -> dict[str, Any] | None:
-    path = target_path(event, root)
-    if path is None:
+    paths = target_paths(event, root)
+    if not paths:
         return None
     relevant = [
         finding
+        for path in paths
         for finding in check_enforcement(session, root, only_path=path)
         if finding.path == path
     ]
     if not relevant:
-        return _undocumented_nudge(session, event, path)
+        notes = [
+            note
+            for note in (
+                _dropped_rules_note(session, paths, root),
+                _undocumented_note(session, event, root),
+            )
+            if note
+        ]
+        if not notes:
+            return None
+        return {
+            "hookSpecificOutput": {
+                "hookEventName": "PostToolUse",
+                "additionalContext": "\n".join(notes),
+            }
+        }
+    broken = ", ".join(dict.fromkeys(str(finding.path) for finding in relevant))
     lines = [
-        f"Proofline: this edit to {path} violates an Enforce rule of an approved decision. "
-        "Fix the code or tell the user the decision needs to change; do not edit the decision "
-        "to make the check pass."
+        f"Proofline: this edit to {broken} violates an Enforce rule of an approved decision. "
+        "The edit is already saved: undo or fix it now, then tell the user which decision stands "
+        "in the way. Do not edit the decision to make the check pass."
     ]
     for finding in relevant[:MAX_ITEMS]:
         lines.append(
@@ -144,6 +307,36 @@ def post_tool_use(session: Session, event: dict[str, Any], root: Path) -> dict[s
             f"{finding.path}:{finding.line}: {_clean(finding.rule, 200)}"
         )
     return {"decision": "block", "reason": "\n".join(lines)}
+
+
+def suggest_setup(root: Path) -> str:
+    """Offer setup once per repository that has ADRs but no Proofline database."""
+
+    marker = suggestion_marker(root)
+    if marker.exists():
+        return ""
+    count = 0
+    for path in find_adr_files(root):
+        try:
+            count += bool(extract_decisions(path.read_text(encoding="utf-8")))
+        except (OSError, UnicodeError):
+            continue
+    if not count:
+        return ""
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.touch()
+    return json.dumps(
+        {
+            "hookSpecificOutput": {
+                "hookEventName": "SessionStart",
+                "additionalContext": (
+                    f"Proofline: this repository has {count} decision record(s) that are not "
+                    "enforced yet. When it fits, tell the user once that the Proofline `setup` "
+                    "skill can turn them into rules; do not run it unasked."
+                ),
+            }
+        }
+    )
 
 
 def run(session: Session, raw_event: str, phase: str, root: Path) -> str:

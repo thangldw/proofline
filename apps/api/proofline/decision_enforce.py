@@ -3,11 +3,12 @@ from __future__ import annotations
 import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from .models import Decision
+from .models import Decision, Source, SourceVersion
 
 ENFORCE_LINE = re.compile(r"^enforce\s*:\s*(.+?)\s*$", re.I)
 _FORBID = re.compile(r'^(forbid|require)\s+"([^"\n]{1,200})"\s+in\s+(\S+)$', re.I)
@@ -142,6 +143,73 @@ def evaluate_rule(root: Path, rule: Rule) -> list[tuple[str, str, int | None]]:
     return outcomes
 
 
+def _file_is_gone(source: Source, root: Path | None) -> bool:
+    """True when the source is a file of this checkout that this checkout does not have."""
+
+    if root is None or not (source.uri or "").startswith("file:///"):
+        return False
+    path = Path(unquote(urlparse(source.uri or "").path))
+    return root.resolve() in path.parents and not path.exists()
+
+
+def _still_declared(quote: str, start: int, cited: str, current: str) -> bool:
+    """Whether the current text still holds the cited decision with the status it had.
+
+    A status a person set in Proofline survives unrelated edits: only a change to the status
+    written in the document, or to the cited text itself, hands over to the current version.
+    """
+
+    from .ingestion import extract_memories  # ingestion imports this module
+
+    before = next(
+        (item["status"] for item in extract_memories(cited) if item["start_offset"] == start), None
+    )
+    if before is None:  # recorded by hand or by a model, not read from a marker
+        return quote in current
+    return before in [
+        item["status"] for item in extract_memories(current) if item["quote"] == quote
+    ]
+
+
+def governing_rules(session: Session, root: Path | None = None) -> list[tuple[Decision, list[str]]]:
+    """Approved decisions with the `Enforce:` texts that apply to the current documents.
+
+    History keeps every version of a decision. A rule applies only while the current version of
+    its document still says it, so superseding an ADR or dropping a rule takes effect on sync.
+    The replaced decision is still reported by `check-decisions` for review.
+    """
+
+    rows = session.execute(
+        select(Decision, Source, SourceVersion)
+        .join(Source, Source.id == Decision.source_id)
+        .join(SourceVersion, SourceVersion.id == Decision.source_version_id)
+        .options(selectinload(Decision.evidence))
+        .where(Decision.status.in_(("active", "accepted")))
+        .order_by(SourceVersion.version_number, Decision.id)
+    ).all()
+    governing: list[tuple[Decision, list[str]]] = []
+    seen: set[tuple[str, str]] = set()
+    for decision, source, cited in rows:
+        texts: list[str] = []
+        for evidence in decision.evidence:
+            if evidence.binding_state != "active":
+                continue
+            rules = rules_in_quote(evidence.quote)
+            if not rules or (source.id, evidence.quote) in seen or _file_is_gone(source, root):
+                continue
+            if source.current_version_id not in (None, cited.id):
+                current = session.get(SourceVersion, source.current_version_id)
+                if current is not None and not _still_declared(
+                    evidence.quote, evidence.start_offset, cited.content, current.content
+                ):
+                    continue
+            seen.add((source.id, evidence.quote))
+            texts.extend(rules)
+        if texts:
+            governing.append((decision, list(dict.fromkeys(texts))))
+    return sorted(governing, key=lambda item: item[0].id)
+
+
 def check_enforcement(
     session: Session, root: Path, *, only_path: str | None = None
 ) -> list[EnforceFinding]:
@@ -150,19 +218,9 @@ def check_enforcement(
     if not root.is_dir():
         raise EnforceError("root_not_found")
     root = root.resolve()
-    decisions = session.scalars(
-        select(Decision)
-        .options(selectinload(Decision.evidence))
-        .where(Decision.status.in_(("active", "accepted")))
-        .order_by(Decision.id)
-    ).all()
     findings: list[EnforceFinding] = []
-    for decision in decisions:
-        texts: list[str] = []
-        for evidence in decision.evidence:
-            if evidence.binding_state == "active":
-                texts.extend(rules_in_quote(evidence.quote))
-        for index, text in enumerate(dict.fromkeys(texts), start=1):
+    for decision, texts in governing_rules(session, root):
+        for index, text in enumerate(texts, start=1):
             rule = parse_rule(text)
             if rule is None:
                 findings.append(EnforceFinding(decision.id, index, text, "rule_invalid"))

@@ -2,7 +2,14 @@ import json
 from io import StringIO
 
 import proofline.cli as cli_module
-from proofline.agent_hook import post_tool_use, pre_tool_use, run, target_path
+from proofline.agent_hook import (
+    post_tool_use,
+    pre_tool_use,
+    run,
+    suggest_setup,
+    target_path,
+    target_paths,
+)
 from proofline.cli import main
 from proofline.ingestion import ingest_source
 from proofline.models import Decision
@@ -126,3 +133,88 @@ def test_cli_hook_is_silent_without_a_database_and_on_errors(
     monkeypatch.setattr("sys.stdin", StringIO(_event("Edit", "src/core/a.py")))
     main(["agent-hook", "post"])
     assert capsys.readouterr().out == ""
+
+
+# Recorded from codex-cli 0.179.0 on 2026-12-26; only the directory was shortened.
+CODEX_PATCH = (
+    "*** Begin Patch\n*** Update File: {root}/a.py\n@@\n-x = 1\n+x = 2\n"
+    "*** Update File: {root}/b.py\n*** Move to: {root}/e.py\n@@\n-y = 1\n+y = 2\n"
+    "*** Delete File: {root}/d.py\n*** Add File: {root}/c.py\n+z = 3\n*** End Patch"
+)
+
+
+def _patch(command):
+    return {"tool_name": "apply_patch", "tool_input": {"command": command}}
+
+
+def test_codex_patch_yields_every_file(tmp_path):
+    event = _patch(CODEX_PATCH.format(root=tmp_path))
+    assert target_paths(event, tmp_path) == ["a.py", "b.py", "e.py", "d.py", "c.py"]
+    assert target_paths(_patch("*** Update File: /etc/passwd\n+x"), tmp_path) == []
+    assert target_paths(_patch("nonsense"), tmp_path) == []
+    assert target_paths({"tool_name": "apply_patch", "tool_input": {"command": 5}}, tmp_path) == []
+
+
+def test_codex_patch_is_enforced_in_its_second_file(session, tmp_path):
+    decision = _approve(session)
+    root = _repo(tmp_path, "import requests\n")
+    event = _patch(
+        "*** Begin Patch\n*** Add File: README.md\n+hi\n"
+        "*** Update File: src/core/a.py\n@@\n+import requests\n*** End Patch"
+    )
+    refused = pre_tool_use(session, event, root)["hookSpecificOutput"]
+    assert refused["permissionDecision"] == "deny"
+    assert decision.id[:8] in refused["permissionDecisionReason"]
+    blocked = post_tool_use(session, event, root)
+    assert blocked["decision"] == "block" and "src/core/a.py:1" in blocked["reason"]
+
+
+def test_only_newly_added_forbidden_text_is_refused(session, tmp_path):
+    _approve(session)
+    root = _repo(tmp_path, "import requests\n")
+
+    def denied(event):
+        out = pre_tool_use(session, event, root)
+        return "permissionDecision" in out["hookSpecificOutput"]
+
+    old = "import requests\n"
+    path = "src/core/a.py"
+    add = _event("Edit", path, old_string="x", new_string="import requests")
+    keep = _event("Edit", path, old_string=old, new_string=old + "y = 1\n")
+    fix = _patch(f"*** Update File: {path}\n@@\n-import requests\n+import json\n")
+    assert denied(json.loads(add)) and denied(json.loads(_event("Write", path, content=old)))
+    assert not denied(json.loads(keep)) and not denied(fix)
+
+
+def test_codex_patch_adding_a_dependency_is_mentioned(session, tmp_path):
+    event = _patch(
+        '*** Update File: pyproject.toml\n@@\n+  "redis>=5",\n*** Add File: Dockerfile\n+x'
+    )
+    note = post_tool_use(session, event, tmp_path)["hookSpecificOutput"]["additionalContext"]
+    assert "dependency redis" in note and "infrastructure docker" in note
+
+
+def test_switching_a_rule_off_is_reported_to_the_user(session, tmp_path):
+    path = tmp_path / "adr.md"
+    text = ADR + "Status: accepted\n"
+    path.write_text(text)
+    ingest_source(session, SourceCreate(title="adr", uri=path.resolve().as_uri(), content=text))
+    event = json.loads(_event("Edit", "adr.md", old_string="", new_string=""))
+    assert post_tool_use(session, event, tmp_path) is None
+    for changed in (text.replace("accepted", "obsolete"), text.replace("Enforce:", "Note:")):
+        path.write_text(changed)
+        note = post_tool_use(session, event, tmp_path)["hookSpecificOutput"]["additionalContext"]
+        assert "removes or switches off" in note and "import requests" in note
+
+
+def test_setup_is_suggested_once_and_only_with_adrs(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    root = tmp_path / "repo"
+    (root / "docs" / "adr").mkdir(parents=True)
+    assert suggest_setup(root) == ""
+    (root / "docs" / "adr" / "1.md").write_text(ADR)
+    out = json.loads(suggest_setup(root))["hookSpecificOutput"]
+    assert (
+        out["hookEventName"] == "SessionStart" and "1 decision record" in out["additionalContext"]
+    )
+    assert suggest_setup(root) == ""

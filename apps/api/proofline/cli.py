@@ -11,9 +11,11 @@ from typing import Any, NoReturn, cast
 
 from sqlalchemy import Engine, select
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from . import __version__
 from .agent_hook import run as run_agent_hook
+from .agent_hook import suggest_setup
 from .attestations import (
     AttestationError,
     atomic_write_attestation,
@@ -137,12 +139,14 @@ from .review_receipts import (
     build_review_receipt,
     load_and_verify_review_receipt,
 )
+from .rule_trial import render_trial, try_rule
 from .sarif import build_decision_health_sarif, build_decision_impact_sarif
 from .schemas import SourceCreate
 from .server import run_server
 from .shell_completion import render_completion
 from .stale_decision_demo import DEMO_DIRECTORY, run_stale_decision_demo
 from .workspace_init import init_workspace
+from .workspace_setup import refresh_decisions, render_setup, setup_workspace
 from .workspace_sync import WorkspaceSyncError, sync_folder
 
 
@@ -1035,15 +1039,49 @@ def _cmd_hook(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None
     print(json.dumps({"action": result.action, "path": str(result.path)}))
 
 
+def _repository_engine(repo: Path) -> Engine:
+    if os.getenv("PROOFLINE_DATABASE_URL") or os.getenv("PROOFLINE_HOME"):
+        return engine
+    # Same place the agent hooks look: <repo>/.proofline/proofline.db.
+    return make_engine(f"sqlite:///{repo.resolve() / '.proofline' / 'proofline.db'}")
+
+
+def _cmd_setup(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    if not args.repo.is_dir():
+        _decision_check_failed("root_not_found")
+    try:
+        target = _repository_engine(args.repo)
+        prepared = init_workspace(args.repo, target, hook=args.git_hook)
+        with Session(target, expire_on_commit=False) as session:
+            result = setup_workspace(session, args.repo)
+    except WorkspaceSyncError as exc:
+        _decision_check_failed(exc.code)
+    except (OSError, SQLAlchemyError):
+        _decision_check_failed("setup_failed")
+    if args.format == "json":
+        print(json.dumps({**result, "init": prepared}, sort_keys=True))
+    else:
+        print(render_setup(result), end="")
+
+
+def _cmd_try_rule(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    try:
+        trial = try_rule(args.root, args.rule, args.line, args.path)
+    except EnforceError as exc:
+        _decision_check_failed(exc.code)
+    if args.format == "json":
+        print(json.dumps(trial.model_dump(), sort_keys=True))
+    else:
+        print(render_trial(trial), end="")
+    if not trial.valid:
+        raise SystemExit(1)
+
+
 def _cmd_init(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
     try:
-        target = engine
-        if not os.getenv("PROOFLINE_DATABASE_URL") and not os.getenv("PROOFLINE_HOME"):
-            # Same place the agent hooks look: <repo>/.proofline/proofline.db.
-            target = make_engine(f"sqlite:///{args.repo.resolve() / '.proofline' / 'proofline.db'}")
         result = init_workspace(
             args.repo,
-            target,
+            _repository_engine(args.repo),
             policy_name=args.policy_name,
             hook=not args.no_hook,
             with_decisions=args.with_decisions,
@@ -1355,6 +1393,13 @@ def _cmd_agent_hook(args: argparse.Namespace, parser: argparse.ArgumentParser) -
     try:
         root = Path.cwd()
         if not (proofline_home() / "proofline.db").exists():
+            if args.phase == "session" and (suggestion := suggest_setup(root)):
+                print(suggestion)
+            return
+        if args.phase == "session":
+            initialize_database()
+            with SessionLocal() as session:
+                refresh_decisions(session, root)
             return
         raw = sys.stdin.read(1_000_000)
         with SessionLocal() as session:
@@ -1854,6 +1899,21 @@ def main(argv: list[str] | None = None) -> None:
         action="store_true",
         help="Overwrite an existing policy file and a hook Proofline did not write",
     )
+    setup = subcommands.add_parser(
+        "setup",
+        help="Prepare the repository, index its ADRs in place and list what could be enforced",
+    )
+    setup.add_argument("--repo", type=Path, default=Path("."))
+    setup.add_argument("--git-hook", action="store_true", help="Also install the pre-commit hook")
+    setup.add_argument("--format", choices=("text", "json"), default="text")
+    trial = subcommands.add_parser(
+        "try-rule", help="Dry-run one Enforce: rule against the repository; writes nothing"
+    )
+    trial.add_argument("rule", help="e.g. 'forbid \"pymongo\" in pyproject.toml'")
+    trial.add_argument("--line", help="A line someone might add; reports whether it is blocked")
+    trial.add_argument("--path", help="File the line would go in (default: the rule's own path)")
+    trial.add_argument("--root", type=Path, default=Path("."))
+    trial.add_argument("--format", choices=("text", "json"), default="text")
     hook = subcommands.add_parser(
         "hook", help="Install or remove a git pre-commit hook that runs the decision checks"
     )
@@ -1944,9 +2004,9 @@ def main(argv: list[str] | None = None) -> None:
             action.add_argument("--format", choices=("markdown", "json"), default="markdown")
     agent_hook = subcommands.add_parser(
         "agent-hook",
-        help="Claude Code hook: show decisions before an edit, enforce rules after it",
+        help="Claude Code and Codex hook: show decisions before an edit, enforce rules after it",
     )
-    agent_hook.add_argument("phase", choices=("pre", "post"))
+    agent_hook.add_argument("phase", choices=("pre", "post", "session"))
     undocumented = subcommands.add_parser(
         "find-undocumented",
         help="List added dependencies and infrastructure files that no approved decision mentions",
@@ -2116,6 +2176,8 @@ def main(argv: list[str] | None = None) -> None:
         "check-impacts": _cmd_check_impacts,
         "refresh-reviews": _cmd_refresh_reviews,
         "init": _cmd_init,
+        "setup": _cmd_setup,
+        "try-rule": _cmd_try_rule,
     }
     handler = handlers.get(args.command)
     if handler is not None:
