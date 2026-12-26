@@ -4,7 +4,7 @@
 
 ### Qualification
 
-Choose a new version; published artifacts are immutable. Align Python, runtime, web, desktop, Tauri/Cargo, lockfile, and plugin manifest versions. Add a dated `CHANGELOG.md` heading and `docs/releases/vVERSION.md`, then run:
+Choose a new version; published artifacts are immutable. Align Python, runtime, web, desktop, Tauri/Cargo, lockfile, and plugin manifest versions. In `Cargo.lock`, change only the `proofline-desktop` entry. Add a dated `CHANGELOG.md` heading and `docs/releases/vVERSION.md`, then run:
 
 ```bash
 make test
@@ -25,13 +25,13 @@ Plugin submission is a separate external workflow. Rebuild and inspect the skill
 
 ### Current release
 
-Observed 2026-12-26: PyPI and GitHub Releases report 2.13.0 (wheel SHA-256 `e939f72c7cd6aa3f533e14c40ed4c0e1e0af61ce43cf8b1b016775abd2b803e0`, sdist `4d8dc87990880a22d635959c1f1a79ff4c8a1865bcd72ec069fc24234d092d9a`, tag `v2.13.0` at `2b731ec`). The OpenAI plugin portal reported 2.11.0 as published on 2026-11-22; no submission of a later version is recorded. The Claude plugin is distributed through the GitHub marketplace. GitHub Releases start at 2.12.0; older versions stay on PyPI.
+Observed 2026-12-26: PyPI and GitHub Releases report 2.13.0 (wheel SHA-256 `e939f72c7cd6aa3f533e14c40ed4c0e1e0af61ce43cf8b1b016775abd2b803e0`, sdist `4d8dc87990880a22d635959c1f1a79ff4c8a1865bcd72ec069fc24234d092d9a`, tag `v2.13.0` at `2b731ec`). The OpenAI plugin portal reported 2.11.0 as published on 2026-11-22; no submission of a later version is recorded. The Claude plugin is distributed through the GitHub marketplace. GitHub keeps only the latest release; older versions stay on PyPI.
 
 ## Tiếng Việt
 
 ### Qualification
 
-Chọn version mới; artifact đã publish là immutable. Đồng bộ version Python, runtime, web, desktop, Tauri/Cargo, lockfile và plugin manifest. Thêm heading có ngày trong `CHANGELOG.md` cùng `docs/releases/vVERSION.md`, rồi chạy:
+Chọn version mới; artifact đã publish là immutable. Đồng bộ version Python, runtime, web, desktop, Tauri/Cargo, lockfile và plugin manifest. Trong `Cargo.lock` chỉ đổi mục `proofline-desktop`. Thêm heading có ngày trong `CHANGELOG.md` cùng `docs/releases/vVERSION.md`, rồi chạy:
 
 ```bash
 make test
@@ -52,13 +52,13 @@ Plugin submission là external workflow riêng. Rebuild và inspect skills-only 
 
 ### Release hiện tại
 
-Quan sát 2026-12-26: PyPI và GitHub Releases báo 2.13.0 (SHA-256 wheel `e939f72c7cd6aa3f533e14c40ed4c0e1e0af61ce43cf8b1b016775abd2b803e0`, sdist `4d8dc87990880a22d635959c1f1a79ff4c8a1865bcd72ec069fc24234d092d9a`, tag `v2.13.0` tại `2b731ec`). Portal plugin OpenAI báo 2.11.0 đã publish ngày 2026-11-22; chưa ghi nhận việc gửi version nào mới hơn. Claude plugin phân phối qua GitHub marketplace. GitHub Releases bắt đầu từ 2.12.0; các version cũ hơn vẫn ở trên PyPI.
+Quan sát 2026-12-26: PyPI và GitHub Releases báo 2.13.0 (SHA-256 wheel `e939f72c7cd6aa3f533e14c40ed4c0e1e0af61ce43cf8b1b016775abd2b803e0`, sdist `4d8dc87990880a22d635959c1f1a79ff4c8a1865bcd72ec069fc24234d092d9a`, tag `v2.13.0` tại `2b731ec`). Portal plugin OpenAI báo 2.11.0 đã publish ngày 2026-11-22; chưa ghi nhận việc gửi version nào mới hơn. Claude plugin phân phối qua GitHub marketplace. GitHub chỉ giữ release mới nhất; các version cũ vẫn ở trên PyPI.
 
 ## 日本語
 
 ### Qualification
 
-新 version を選びます。公開済み artifact は immutable です。Python、runtime、web、desktop、Tauri/Cargo、lockfile、plugin manifest の version を揃え、`CHANGELOG.md` に日付付き heading、`docs/releases/vVERSION.md` を追加して実行します。
+新 version を選びます。公開済み artifact は immutable です。Python、runtime、web、desktop、Tauri/Cargo、lockfile、plugin manifest の version を揃え、`Cargo.lock` では `proofline-desktop` の項目だけを変更し、`CHANGELOG.md` に日付付き heading、`docs/releases/vVERSION.md` を追加して実行します。
 
 ```bash
 make test
@@ -79,4 +79,4 @@ Plugin submission は別の external workflow です。Skills-only bundle を再
 
 ### Current release
 
-2026-12-26 の観測: PyPI と GitHub Releases は 2.13.0 を報告しています (wheel SHA-256 `e939f72c7cd6aa3f533e14c40ed4c0e1e0af61ce43cf8b1b016775abd2b803e0`、sdist `4d8dc87990880a22d635959c1f1a79ff4c8a1865bcd72ec069fc24234d092d9a`、tag `v2.13.0` は `2b731ec`)。OpenAI plugin portal は 2026-11-22 に 2.11.0 を published と報告しました。それより新しい version の提出は記録されていません。Claude plugin は GitHub marketplace で配布します。GitHub Releases は 2.12.0 以降で、それより前の version は PyPI にあります。
+2026-12-26 の観測: PyPI と GitHub Releases は 2.13.0 を報告しています (wheel SHA-256 `e939f72c7cd6aa3f533e14c40ed4c0e1e0af61ce43cf8b1b016775abd2b803e0`、sdist `4d8dc87990880a22d635959c1f1a79ff4c8a1865bcd72ec069fc24234d092d9a`、tag `v2.13.0` は `2b731ec`)。OpenAI plugin portal は 2026-11-22 に 2.11.0 を published と報告しました。それより新しい version の提出は記録されていません。Claude plugin は GitHub marketplace で配布します。GitHub には最新の release だけを残し、以前の version は PyPI にあります。

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed the desktop build: earlier version bumps had also rewritten `tauri-plugin-shell` and `walkdir` in `Cargo.lock` to versions that do not exist. They are back at 2.6.0 and 2.5.0.
+- Removed the 2.12.0 GitHub release and tag. The version stays on PyPI.
+
 ## [2.13.0] - 2026-12-26
 
 - Added `proofline gate`, one local command that runs `check-decisions`, `check-enforcement` and `find-undocumented` (against `--base`, else the branch upstream, else `origin/HEAD`) and reports all three. It exits 1 on blocking stale citations or `Enforce:` findings, 2 when a check cannot run; undocumented additions only warn unless `--fail-on-undocumented`. Uses `<root>/proofline.toml` as the policy when present. An ADR reworded in place, still approved under the same title, is reported but does not block.
