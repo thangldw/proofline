@@ -91,7 +91,7 @@ There is also a local web page (`proofline serve`), a [read-only MCP server](doc
 
 ### Know the limits
 
-- **Rules match text, not meaning.** Forbidding `pymongo` does not catch `motor`. We have not measured how often a rule blocks something it should not.
+- **Rules match text, not meaning.** Forbidding `pymongo` does not catch `motor`. It also refuses longer names: `forbid "express" in package.json` stops `@nestjs/platform-express`. Replaying two years of commits from 18 open-source projects, 78% of refusals by npm dependency rules were wrong, 39% for Python dependencies, and 5% for a pair of `import X` and `from X` rules ([data](evals/benchmarks/rule-precision-v1.json)). Try a rule with `proofline try-rule` first.
 - **Approval is a line in a file.** Proofline cannot prove that a person agreed to it, so review ADR changes like code.
 - **A valid package proves integrity, not authorship.** A signature shows control of a key, not who holds it or when it was signed.
 - **It is for one local user.** Teammates share decisions through git; hosted sync, accounts and a remote MCP server do not exist.
@@ -188,7 +188,7 @@ Ngoài ra còn có trang web local (`proofline serve`), [MCP server chỉ đọc
 
 ### Giới hạn cần biết
 
-- **Luật so khớp chữ, không hiểu nghĩa.** Cấm `pymongo` không bắt được `motor`. Chúng tôi chưa đo tỷ lệ chặn nhầm.
+- **Luật so khớp chữ, không hiểu nghĩa.** Cấm `pymongo` không bắt được `motor`. Luật cũng chặn cả tên dài hơn: `forbid "express" in package.json` chặn luôn `@nestjs/platform-express`. Khi chạy lại hai năm commit của 18 dự án mã nguồn mở, 78% số lần chặn của luật dependency npm là nhầm, với dependency Python là 39%, còn cặp luật `import X` và `from X` là 5% ([số liệu](evals/benchmarks/rule-precision-v1.json)). Hãy thử luật bằng `proofline try-rule` trước.
 - **Duyệt chỉ là một dòng trong file.** Proofline không chứng minh được người đồng ý là người thật, nên hãy review thay đổi ADR như review code.
 - **Package hợp lệ chứng minh nội dung còn nguyên, không chứng minh ai tạo ra nó.** Chữ ký cho thấy có quyền dùng khoá, không cho biết ai giữ khoá hay ký lúc nào.
 - **Dành cho một người dùng trên máy của họ.** Đồng đội chia sẻ quyết định qua git; chưa có đồng bộ hosted, tài khoản hay remote MCP server.
@@ -285,7 +285,7 @@ uvx --from proofline-evidence proofline demo stale-decision
 
 ### 知っておくべき限界
 
-- **ルールは文字列の一致であり、意味は見ません。** `pymongo` を禁止しても `motor` は検出しません。誤って止める割合は未測定です。
+- **ルールは文字列の一致であり、意味は見ません。** `pymongo` を禁止しても `motor` は検出しません。より長い名前も止めます。`forbid "express" in package.json` は `@nestjs/platform-express` も拒否します。18 のオープンソースプロジェクトの 2 年分の commit で試すと、誤った拒否の割合は npm の依存ルールで 78%、Python の依存ルールで 39%、`import X` と `from X` を組にしたルールで 5% でした ([データ](evals/benchmarks/rule-precision-v1.json))。先に `proofline try-rule` で試してください。
 - **承認はファイルの一行です。** 人が同意したことは証明できないため、ADR の変更は code と同じように review してください。
 - **有効な package が示すのは内容が変わっていないことで、作成者ではありません。** 署名は鍵を使えることを示しますが、誰が持つ鍵か、いつ署名したかは示しません。
 - **一人のローカルユーザー向けです。** チームでは git で決定を共有します。ホスト型の同期、アカウント、remote MCP server はありません。
